@@ -570,6 +570,21 @@
       color: var(--ink);
     }
 
+    .tip-line {
+      font-size: 0.74rem;
+      line-height: 1.35;
+      padding: 5px 8px;
+      border-radius: 7px;
+      background: var(--sand);
+      color: var(--ink-soft);
+      border-left: 3px solid var(--ocean);
+    }
+    .tip-line.warn {
+      background: var(--amber-bg);
+      color: #6b3800;
+      border-left-color: var(--amber);
+    }
+
     .hourly-toggle {
       align-self: flex-start;
       background: none;
@@ -660,11 +675,18 @@
     <section class="control-bar" aria-label="Schedule and thresholds">
       <div class="control-bar-top">
         <div class="quick-schedule">
-          <span>Mon–Fri Work Block:</span>
+          <span>Mon–Fri Work:</span>
           <select id="workStartSelect" aria-label="Work start hour"></select>
           <span>to</span>
           <select id="workEndSelect" aria-label="Work end hour"></select>
-          <span style="color:var(--ink-soft); font-weight:500; font-size:0.78rem;">(Weekends all daylight open • 6 AM – 7 PM)</span>
+          <span style="margin-left:6px;">Wetsuit:</span>
+          <select id="wetsuitSelect" aria-label="Wetsuit thickness">
+            <option value="none">Boardshorts / Rashguard</option>
+            <option value="2mm">2mm Spring Suit</option>
+            <option value="3/2" selected>3/2mm Fullsuit</option>
+            <option value="4/3">4/3mm Fullsuit</option>
+            <option value="4/3+">4/3mm + Hood/Booties</option>
+          </select>
         </div>
         <div style="display:flex; gap:8px; align-items:center;">
           <button class="btn" id="toggleSlidersBtn">Tune Wave &amp; Wind Limits</button>
@@ -737,11 +759,20 @@
       const DEFAULTS = {
         workStart: 8,
         workEnd: 14,
+        wetsuit: '3/2',
         surfMaxWave: 3.0,
         surfMaxWind: 10,
         snorkelMaxSwell: 2.0,
         snorkelMaxWind: 8,
         spotFilter: 'both'
+      };
+
+      const WETSUIT_RANGES = {
+        none: { label: 'Boardshorts', minComfy: 68, minBarely: 65 },
+        '2mm': { label: '2mm Spring', minComfy: 65, minBarely: 62 },
+        '3/2': { label: '3/2mm', minComfy: 60, minBarely: 57 },
+        '4/3': { label: '4/3mm', minComfy: 55, minBarely: 52 },
+        '4/3+': { label: '4/3mm + Hood/Booties', minComfy: 51, minBarely: 47 }
       };
 
       let state = loadPrefs();
@@ -758,6 +789,7 @@
 
       const workStartSelect = document.getElementById('workStartSelect');
       const workEndSelect = document.getElementById('workEndSelect');
+      const wetsuitSelect = document.getElementById('wetsuitSelect');
       const surfWaveSlider = document.getElementById('surfWaveSlider');
       const surfWaveVal = document.getElementById('surfWaveVal');
       const surfWindSlider = document.getElementById('surfWindSlider');
@@ -808,6 +840,7 @@
       function syncControlInputs() {
         workStartSelect.value = state.workStart;
         workEndSelect.value = state.workEnd;
+        wetsuitSelect.value = state.wetsuit || '3/2';
         surfWaveSlider.value = state.surfMaxWave;
         surfWindSlider.value = state.surfMaxWind;
         snorkelSwellSlider.value = state.snorkelMaxSwell;
@@ -828,10 +861,10 @@
         errorBanner.style.display = 'none';
 
         const urls = [
-          'https://marine-api.open-meteo.com/v1/marine?latitude=33.0462&longitude=-117.2922&hourly=swell_wave_height,swell_wave_period,wave_height,sea_level_height_msl&length_unit=imperial&timezone=America/Los_Angeles&forecast_days=7',
-          'https://marine-api.open-meteo.com/v1/marine?latitude=32.8505&longitude=-117.2727&hourly=swell_wave_height,wave_height,sea_level_height_msl&length_unit=imperial&timezone=America/Los_Angeles&forecast_days=7',
-          'https://api.open-meteo.com/v1/forecast?latitude=33.0462&longitude=-117.2922&hourly=wind_speed_10m,precipitation&wind_speed_unit=mph&precipitation_unit=inch&timezone=America/Los_Angeles&past_days=2&forecast_days=7',
-          'https://api.open-meteo.com/v1/forecast?latitude=32.8505&longitude=-117.2727&hourly=wind_speed_10m,precipitation&wind_speed_unit=mph&precipitation_unit=inch&timezone=America/Los_Angeles&past_days=2&forecast_days=7'
+          'https://marine-api.open-meteo.com/v1/marine?latitude=33.0462&longitude=-117.2922&hourly=swell_wave_height,swell_wave_period,wave_height,sea_level_height_msl,sea_surface_temperature&length_unit=imperial&temperature_unit=fahrenheit&timezone=America/Los_Angeles&forecast_days=7',
+          'https://marine-api.open-meteo.com/v1/marine?latitude=32.8505&longitude=-117.2727&hourly=swell_wave_height,swell_wave_period,wave_height,sea_level_height_msl,sea_surface_temperature&length_unit=imperial&temperature_unit=fahrenheit&timezone=America/Los_Angeles&forecast_days=7',
+          'https://api.open-meteo.com/v1/forecast?latitude=33.0462&longitude=-117.2922&hourly=wind_speed_10m,precipitation,temperature_2m,weather_code&wind_speed_unit=mph&precipitation_unit=inch&temperature_unit=fahrenheit&timezone=America/Los_Angeles&past_days=2&forecast_days=7',
+          'https://api.open-meteo.com/v1/forecast?latitude=32.8505&longitude=-117.2727&hourly=wind_speed_10m,precipitation,temperature_2m,weather_code&wind_speed_unit=mph&precipitation_unit=inch&temperature_unit=fahrenheit&timezone=America/Los_Angeles&past_days=2&forecast_days=7'
         ];
 
         try {
@@ -857,7 +890,12 @@
       function buildUnifiedDataset(encM, ljM, encW, ljW) {
         const encWMap = new Map();
         encW.hourly.time.forEach((t, i) => {
-          encWMap.set(t, { wind: encW.hourly.wind_speed_10m[i] ?? 0 });
+          encWMap.set(t, {
+            wind: encW.hourly.wind_speed_10m[i] ?? 0,
+            precip: encW.hourly.precipitation[i] ?? 0,
+            airTemp: encW.hourly.temperature_2m[i] ?? 65,
+            weatherCode: encW.hourly.weather_code[i] ?? 0
+          });
         });
 
         const ljPrecips = ljW.hourly.precipitation;
@@ -865,7 +903,13 @@
         ljW.hourly.time.forEach((t, i) => {
           let rain48h = 0;
           for (let j = Math.max(0, i - 47); j <= i; j++) rain48h += ljPrecips[j] ?? 0;
-          ljWMap.set(t, { wind: ljW.hourly.wind_speed_10m[i] ?? 0, rain48h: Number(rain48h.toFixed(3)) });
+          ljWMap.set(t, {
+            wind: ljW.hourly.wind_speed_10m[i] ?? 0,
+            precip: ljPrecips[i] ?? 0,
+            airTemp: ljW.hourly.temperature_2m[i] ?? 65,
+            weatherCode: ljW.hourly.weather_code[i] ?? 0,
+            rain48h: Number(rain48h.toFixed(3))
+          });
         });
 
         const daysMap = new Map();
@@ -886,8 +930,8 @@
             });
           }
 
-          const ew = encWMap.get(iso) || { wind: 0 };
-          const lw = ljWMap.get(iso) || { wind: 0, rain48h: 0 };
+          const ew = encWMap.get(iso) || { wind: 0, precip: 0, airTemp: 65, weatherCode: 0 };
+          const lw = ljWMap.get(iso) || { wind: 0, precip: 0, airTemp: 65, weatherCode: 0, rain48h: 0 };
           daysMap.get(dateStr).hours.push({
             iso,
             hour,
@@ -896,13 +940,22 @@
               swell: encM.hourly.swell_wave_height[i] ?? 0,
               period: encM.hourly.swell_wave_period[i] ?? 0,
               tide: encM.hourly.sea_level_height_msl[i] ?? 0,
-              wind: ew.wind
+              waterTemp: encM.hourly.sea_surface_temperature[i] ?? 62,
+              wind: ew.wind,
+              precip: ew.precip,
+              airTemp: ew.airTemp,
+              weatherCode: ew.weatherCode
             },
             lj: {
               wave: ljM.hourly.wave_height[i] ?? 0,
               swell: ljM.hourly.swell_wave_height[i] ?? 0,
+              period: ljM.hourly.swell_wave_period[i] ?? 10,
               tide: ljM.hourly.sea_level_height_msl[i] ?? 0,
+              waterTemp: ljM.hourly.sea_surface_temperature[i] ?? 62,
               wind: lw.wind,
+              precip: lw.precip,
+              airTemp: lw.airTemp,
+              weatherCode: lw.weatherCode,
               rain48h: lw.rain48h
             }
           });
@@ -911,14 +964,48 @@
         return Array.from(daysMap.values());
       }
 
+      function isRainy(code, precip) {
+        return precip > 0.005 || (code >= 51 && code <= 67) || (code >= 80 && code <= 99);
+      }
+
+      function describeWeather(code, precip) {
+        if (isRainy(code, precip)) return '🌧️ Rain';
+        if (code === 45 || code === 48) return '🌫️ Fog';
+        if (code === 3) return '☁️ Overcast';
+        if (code === 1 || code === 2) return '⛅ Partly Cloudy';
+        return '☀️ Clear';
+      }
+
+      function getWetsuitTip(waterTempF) {
+        const suit = WETSUIT_RANGES[state.wetsuit] || WETSUIT_RANGES['3/2'];
+        const t = Math.round(waterTempF);
+        if (waterTempF < suit.minBarely) {
+          return { warn: true, text: `Water is ${t}°F — cold for your ${suit.label}; you may want a hood, booties, or thicker suit today.` };
+        }
+        if (waterTempF < suit.minComfy) {
+          return { warn: true, text: `Water is ${t}°F — slightly chilly for a ${suit.label}; consider a hood or booties if you go out.` };
+        }
+        return { warn: false, text: `Water ${t}°F — comfortable for your ${suit.label}.` };
+      }
+
+      function estimateVisibility(swell, period, wind, rain48h, tideTrend) {
+        if (rain48h >= 0.05 || swell >= 2.5 || wind >= 10) return 'Murky';
+        if (swell < 2.0 && wind < 8 && rain48h <= 0.001 && period < 13) {
+          return tideTrend.startsWith('Rising') ? 'Clear (Incoming Tide)' : 'Clear';
+        }
+        return 'Moderate';
+      }
+
       function scoreSurfHour(h) {
-        const { wave, period, wind } = h.enc;
+        const { wave, period, wind, weatherCode, precip } = h.enc;
         const maxGoW = Number(state.surfMaxWave);
         const maxGoWind = Number(state.surfMaxWind);
-        const isGo = wave >= 1.0 && wave <= maxGoW && period >= 8 && period <= 13 && wind < maxGoWind;
+        const rainy = isRainy(weatherCode, precip);
+        const baseGo = wave >= 1.0 && wave <= maxGoW && period >= 8 && period <= 13 && wind < maxGoWind;
+        const isGo = baseGo && !rainy;
         const isFair = !isGo && wave >= 1.0 && wave <= maxGoW + 0.5 && wind < maxGoWind + 4;
         let score = isGo ? 80 + Math.max(0, 10 - Math.abs(wave - 2.2) * 5) + Math.max(0, 10 - wind)
-                  : isFair ? 45 + Math.max(0, 10 - wind * 0.6)
+                  : isFair ? 45 + Math.max(0, 10 - wind * 0.6) - (rainy ? 8 : 0)
                   : Math.max(0, 20 - wind);
         return { status: isGo ? 'go' : isFair ? 'fair' : 'skip', score };
       }
@@ -976,18 +1063,30 @@
         }
 
         if (spotType === 'surf') {
+          const waterTemp = avg(rep, x => x.hourData.enc.waterTemp);
+          const airTemp = avg(rep, x => x.hourData.enc.airTemp);
+          const rainy = rep.some(x => isRainy(x.hourData.enc.weatherCode, x.hourData.enc.precip));
+          const sky = rainy ? '🌧️ Rain' : describeWeather(rep[0].hourData.enc.weatherCode, 0);
           return {
             day, block, timeRange, bestSub, status, rankScore, planAhead, tideTrend,
             wave: avg(rep, x => x.hourData.enc.wave),
             period: avg(rep, x => x.hourData.enc.period),
-            wind: avg(rep, x => x.hourData.enc.wind)
+            wind: avg(rep, x => x.hourData.enc.wind),
+            waterTemp, airTemp, sky, rainy,
+            wetsuitTip: getWetsuitTip(waterTemp)
           };
         }
+        const swell = avg(rep, x => x.hourData.lj.swell);
+        const period = avg(rep, x => x.hourData.lj.period);
+        const wind = avg(rep, x => x.hourData.lj.wind);
+        const rain48h = Math.max(...rep.map(x => x.hourData.lj.rain48h));
+        const waterTemp = avg(rep, x => x.hourData.lj.waterTemp);
+        const airTemp = avg(rep, x => x.hourData.lj.airTemp);
+        const sky = describeWeather(rep[0].hourData.lj.weatherCode, rep[0].hourData.lj.precip);
         return {
           day, block, timeRange, bestSub, status, rankScore, planAhead, tideTrend,
-          swell: avg(rep, x => x.hourData.lj.swell),
-          wind: avg(rep, x => x.hourData.lj.wind),
-          rain48h: Math.max(...rep.map(x => x.hourData.lj.rain48h))
+          swell, period, wind, rain48h, waterTemp, airTemp, sky,
+          visibility: estimateVisibility(swell, period, wind, rain48h, tideTrend)
         };
       }
 
@@ -1052,8 +1151,8 @@
       function renderBestWindows(topSurf, topSnorkel) {
         const renderTicket = (item, i, type) => {
           const verdict = type === 'surf'
-            ? `${item.wave.toFixed(1)} ft @ ${Math.round(item.period)}s • ${Math.round(item.wind)} mph wind • ${item.tideTrend}`
-            : `${item.swell.toFixed(1)} ft swell • ${Math.round(item.wind)} mph wind • 48h rain ${item.rain48h.toFixed(2)} in`;
+            ? `${item.wave.toFixed(1)} ft @ ${Math.round(item.period)}s • ${Math.round(item.wind)} mph • ${item.sky} ${Math.round(item.airTemp)}°F (H₂O ${Math.round(item.waterTemp)}°F)`
+            : `${item.swell.toFixed(1)} ft swell • ${Math.round(item.wind)} mph • Vis: ${item.visibility} • ${item.sky} ${Math.round(item.airTemp)}°F`;
           return `
             <div class="ticket ${item.planAhead ? 'ahead' : ''}" onclick="window.focusDay('${item.day.dateStr}')">
               <div class="ticket-rank">${i + 1}</div>
@@ -1145,7 +1244,10 @@
                   <span>Period <strong>${Math.round(b.period)}s</strong></span>
                   <span>Wind <strong>${Math.round(b.wind)} mph</strong></span>
                   <span>Tide <strong>${b.tideTrend}</strong></span>
+                  <span>Air <strong>${Math.round(b.airTemp)}°F</strong> ${b.sky}</span>
+                  <span>Water <strong>${Math.round(b.waterTemp)}°F</strong></span>
                 </div>
+                ${b.wetsuitTip.warn || b.rainy ? `<div class="tip-line warn">${b.rainy ? '🌧️ Rain expected during this window (watch for runoff). ' : ''}${b.wetsuitTip.warn ? b.wetsuitTip.text : ''}</div>` : ''}
               </div>
             `).join('')}
           ` : '';
@@ -1163,6 +1265,8 @@
                   <span>48h Rain <strong>${b.rain48h.toFixed(2)} in</strong></span>
                   <span>Wind <strong>${Math.round(b.wind)} mph</strong></span>
                   <span>Tide <strong>${b.tideTrend}</strong></span>
+                  <span>Est. Vis <strong>${b.visibility}</strong></span>
+                  <span>Water <strong>${Math.round(b.waterTemp)}°F</strong></span>
                 </div>
               </div>
             `).join('')}
@@ -1175,6 +1279,7 @@
               <td>${formatHour(h.hour)}</td>
               <td>${h.enc.wave.toFixed(1)}ft/${Math.round(h.enc.period)}s</td>
               <td>${Math.round(h.enc.wind)}m</td>
+              <td>${Math.round(h.enc.airTemp)}°/${Math.round(h.enc.waterTemp)}°</td>
               <td>${sf}</td>
               <td>${h.lj.swell.toFixed(1)}ft</td>
               <td>${sn}</td>
@@ -1192,7 +1297,7 @@
               ${snorkelHTML}
               <button class="hourly-toggle" onclick="this.nextElementSibling.classList.toggle('open'); this.textContent = this.nextElementSibling.classList.contains('open') ? 'Hide hourly breakdown' : 'Show hourly breakdown';">Show hourly breakdown</button>
               <table class="hourly-table">
-                <thead><tr><th>Hr</th><th>Surf</th><th>Wnd</th><th>Call</th><th>Snkl</th><th>Call</th></tr></thead>
+                <thead><tr><th>Hr</th><th>Surf</th><th>Wnd</th><th>Air/H2O</th><th>Call</th><th>Snkl</th><th>Call</th></tr></thead>
                 <tbody>${hourlyRows}</tbody>
               </table>
             </article>
@@ -1236,6 +1341,11 @@
       workEndSelect.addEventListener('change', () => {
         state.workEnd = parseInt(workEndSelect.value, 10);
         if (state.workStart >= state.workEnd) state.workStart = Math.max(6, state.workEnd - 1);
+        savePrefs(); syncControlInputs(); render();
+      });
+
+      wetsuitSelect.addEventListener('change', () => {
+        state.wetsuit = wetsuitSelect.value;
         savePrefs(); syncControlInputs(); render();
       });
 
