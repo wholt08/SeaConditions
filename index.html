@@ -661,6 +661,7 @@
           <span class="dot loading" id="statusDot"></span>
           <span id="statusText">Loading Open-Meteo...</span>
         </span>
+        <button class="btn" id="toggleSlidersBtn">Settings</button>
         <button class="btn" id="copySummaryBtn">Copy Text Summary</button>
         <button class="btn btn-primary" id="refreshBtn">Refresh</button>
       </div>
@@ -671,9 +672,9 @@
       <button class="btn" id="retryBtn">Retry</button>
     </div>
 
-    <!-- Compact Schedule & Thresholds Bar -->
-    <section class="control-bar" aria-label="Schedule and thresholds">
-      <div class="control-bar-top">
+    <!-- Collapsible Settings & Thresholds Drawer -->
+    <section class="control-bar" id="thresholdsDrawer" style="display:none;" aria-label="Schedule and thresholds">
+      <div class="control-bar-top" style="margin-bottom:12px;">
         <div class="quick-schedule">
           <span>Mon–Fri Work:</span>
           <select id="workStartSelect" aria-label="Work start hour"></select>
@@ -688,13 +689,10 @@
             <option value="4/3+">4/3mm + Hood/Booties</option>
           </select>
         </div>
-        <div style="display:flex; gap:8px; align-items:center;">
-          <button class="btn" id="toggleSlidersBtn">Tune Wave &amp; Wind Limits</button>
-          <button class="btn" id="resetControlsBtn" title="Reset defaults">Reset</button>
-        </div>
+        <button class="btn" id="resetControlsBtn" title="Reset defaults">Reset Defaults</button>
       </div>
 
-      <div class="thresholds-drawer" id="thresholdsDrawer">
+      <div class="thresholds-drawer open">
         <div class="slider-box">
           <div class="slider-head"><span>Surf Max Wave (Go)</span><span id="surfWaveVal">3.0 ft</span></div>
           <input type="range" id="surfWaveSlider" min="1.5" max="6.0" step="0.5" value="3.0" />
@@ -713,6 +711,9 @@
         </div>
       </div>
     </section>
+
+    <!-- Current Conditions Now -->
+    <div id="currentConditionsWrap" style="margin-bottom:16px;"></div>
 
     <!-- Suggested Best Time to Go Out -->
     <div id="suggestedBestWrap" style="margin-bottom:22px;"></div>
@@ -1256,9 +1257,9 @@
           const surfHTML = showSurf ? `
             <div class="spot-group-label">🏄 Encinitas Surf</div>
             ${surfBlocks.map(b => `
-              <div class="block-card ${b.status}">
+              <div class="block-card ${b.status}" style="${b.isPast ? 'opacity:0.62;' : ''}">
                 <div class="block-head">
-                  <div><span class="block-title">${b.block.name}</span><span class="block-hours">${b.timeRange}</span></div>
+                  <div><span class="block-title">${b.block.name}</span><span class="block-hours">${b.timeRange}${b.isPast ? ' (Passed)' : ''}</span></div>
                   <span class="stamp stamp-${b.status}">${b.status}</span>
                 </div>
                 <div class="block-stats">
@@ -1277,9 +1278,9 @@
           const snorkelHTML = showSnorkel ? `
             <div class="spot-group-label">🤿 La Jolla Snorkel</div>
             ${snorkelBlocks.map(b => `
-              <div class="block-card ${b.status}">
+              <div class="block-card ${b.status}" style="${b.isPast ? 'opacity:0.62;' : ''}">
                 <div class="block-head">
-                  <div><span class="block-title">${b.block.name}</span><span class="block-hours">${b.timeRange}</span></div>
+                  <div><span class="block-title">${b.block.name}</span><span class="block-hours">${b.timeRange}${b.isPast ? ' (Passed)' : ''}</span></div>
                   <span class="stamp stamp-${b.status}">${b.status}</span>
                 </div>
                 <div class="block-stats">
@@ -1335,6 +1336,45 @@
         setTimeout(() => el.classList.remove('highlight-flash'), 1200);
       };
 
+      function renderCurrentConditions() {
+        const today = rawData?.[0];
+        if (!today) return;
+        const { currentHour } = getPacificNow();
+        const pt = today.hours.reduce((best, h) =>
+          Math.abs(h.hour - currentHour) < Math.abs(best.hour - currentHour) ? h : best
+        , today.hours[0]);
+        if (!pt) return;
+
+        const surfCall = scoreSurfHour(pt).status;
+        const snorkelCall = scoreSnorkelHour(pt).status;
+        const sky = describeWeather(pt.enc.weatherCode, pt.enc.precip);
+
+        document.getElementById('currentConditionsWrap').innerHTML = `
+          <div style="background:var(--paper); border:var(--border); border-radius:var(--radius); padding:13px 16px; box-shadow:var(--shadow-soft);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:9px; flex-wrap:wrap; gap:8px;">
+              <span class="mono" style="font-size:0.72rem; font-weight:700; color:var(--ocean);">RIGHT NOW (${formatHour(pt.hour).toUpperCase()}) • ${sky} ${Math.round(pt.enc.airTemp)}°F</span>
+              <span class="mono" style="font-size:0.74rem; font-weight:700;">H₂O ${Math.round(pt.enc.waterTemp)}°F</span>
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:10px;">
+              <div style="background:var(--sand); border-radius:10px; padding:9px 12px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <div>
+                  <div style="font-weight:700; font-size:0.84rem;">🏄 Encinitas Surf</div>
+                  <div class="mono" style="font-size:0.74rem; color:var(--ink-soft);">${pt.enc.wave.toFixed(1)} ft @ ${Math.round(pt.enc.period)}s • ${Math.round(pt.enc.wind)} mph wind</div>
+                </div>
+                <span class="stamp stamp-${surfCall}">${surfCall.toUpperCase()}</span>
+              </div>
+              <div style="background:var(--sand); border-radius:10px; padding:9px 12px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <div>
+                  <div style="font-weight:700; font-size:0.84rem;">🤿 La Jolla Snorkel</div>
+                  <div class="mono" style="font-size:0.74rem; color:var(--ink-soft);">${pt.lj.swell.toFixed(1)} ft swell • ${Math.round(pt.lj.wind)} mph • 48h rain ${pt.lj.rain48h.toFixed(2)} in</div>
+                </div>
+                <span class="stamp stamp-${snorkelCall}">${snorkelCall.toUpperCase()}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
       function renderSuggestedBest(topSurf, topSnorkel) {
         const bestSurf = topSurf[0];
         const bestSnorkel = topSnorkel[0];
@@ -1370,6 +1410,7 @@
       function render() {
         if (!rawData) return;
         const { topSurf, topSnorkel, daySummaries } = computeAll();
+        renderCurrentConditions();
         renderSuggestedBest(topSurf, topSnorkel);
         renderMatrix(daySummaries);
         renderBestWindows(topSurf, topSnorkel);
@@ -1384,7 +1425,7 @@
 
       // Events
       document.getElementById('toggleSlidersBtn').addEventListener('click', () => {
-        thresholdsDrawer.classList.toggle('open');
+        thresholdsDrawer.style.display = thresholdsDrawer.style.display === 'none' ? 'block' : 'none';
       });
 
       workStartSelect.addEventListener('change', () => {

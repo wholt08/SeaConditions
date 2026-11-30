@@ -173,7 +173,9 @@ fun DashboardScreen(vm: SeaConditionsViewModel) {
                             }
                         }
                     } else {
-                        ScheduleSummaryStrip(prefs = state.prefs, onClick = { showSettings = true })
+                        state.data?.let { data ->
+                            CurrentConditionsCard(data = data, prefs = state.prefs)
+                        }
                     }
                 }
 
@@ -331,35 +333,96 @@ private fun SuggestedBestCard(data: DashboardData, onSelectDay: (Int) -> Unit) {
 }
 
 @Composable
-private fun ScheduleSummaryStrip(prefs: UserPrefs, onClick: () -> Unit) {
+private fun CurrentConditionsCard(data: DashboardData, prefs: UserPrefs) {
+    val today = data.days.firstOrNull()?.day ?: return
+    val nowHour = remember(today) {
+        java.time.ZonedDateTime.now(java.time.ZoneId.of("America/Los_Angeles")).hour
+    }
+    val pt = today.hours.minByOrNull { kotlin.math.abs(it.hour - nowHour) } ?: return
+    val enc = pt.encinitas
+    val lj = pt.laJolla
+    val surfRating = ConditionsEngine.scoreSurfHour(enc, prefs).first
+    val snorkelRating = ConditionsEngine.scoreSnorkelHour(lj, prefs).first
+    val sky = ConditionsEngine.describeWeather(enc.weatherCode, enc.precipIn)
+
     Surface(
         color = SeaColors.Paper,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(14.dp),
         border = BorderStroke(1.5.dp, SeaColors.Ink),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Text(
-                    text = "M–F Work: ${ConditionsEngine.formatHour(prefs.workStartHour)}–${ConditionsEngine.formatHour(prefs.workEndHour)}  •  Suit: ${prefs.wetsuit.label}",
+                    text = "RIGHT NOW (${ConditionsEngine.formatHour(pt.hour).uppercase()}) • $sky ${enc.airTempF.roundToInt()}°F",
                     fontFamily = FontFamily.Monospace,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = SeaColors.Ocean
+                )
+                Text(
+                    text = "H₂O ${enc.waterTempF.roundToInt()}°F",
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
                     color = SeaColors.Ink
                 )
-                Text(
-                    text = "Surf ≤${String.format(Locale.US, "%.1f", prefs.surfMaxWaveFt)}ft / <${prefs.surfMaxWindMph}mph  •  Snorkel <${String.format(Locale.US, "%.1f", prefs.snorkelMaxSwellFt)}ft / <${prefs.snorkelMaxWindMph}mph",
-                    fontSize = 11.sp,
-                    color = SeaColors.InkSoft
-                )
             }
-            Text("Tune", color = SeaColors.Ocean, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Surface(
+                    color = SeaColors.Sand,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(modifier = Modifier.padding(9.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("🏄 Encinitas", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            RatingStamp(surfRating)
+                        }
+                        Text(
+                            text = "${String.format(Locale.US, "%.1f", enc.waveFt)}ft @ ${enc.periodSec.roundToInt()}s • ${enc.windMph.roundToInt()}mph",
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 11.sp,
+                            color = SeaColors.InkSoft
+                        )
+                    }
+                }
+
+                Surface(
+                    color = SeaColors.Sand,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(modifier = Modifier.padding(9.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("🤿 La Jolla", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            RatingStamp(snorkelRating)
+                        }
+                        Text(
+                            text = "${String.format(Locale.US, "%.1f", lj.swellFt)}ft swell • ${lj.windMph.roundToInt()}mph",
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 11.sp,
+                            color = SeaColors.InkSoft
+                        )
+                    }
+                }
+            }
         }
     }
 }
