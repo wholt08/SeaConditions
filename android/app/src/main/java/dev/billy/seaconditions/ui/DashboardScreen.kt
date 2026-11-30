@@ -54,6 +54,7 @@ fun DashboardScreen(vm: SeaConditionsViewModel) {
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     var showSettings by remember { mutableStateOf(false) }
+    var waveTrigger by remember { mutableIntStateOf(1) }
 
     val scrollToDay: (Int) -> Unit = { dayIdx ->
         scope.launch {
@@ -62,6 +63,7 @@ fun DashboardScreen(vm: SeaConditionsViewModel) {
         }
     }
 
+    Box(modifier = Modifier.fillMaxSize()) {
     Scaffold(
         containerColor = SeaColors.Sand,
         topBar = {
@@ -118,7 +120,10 @@ fun DashboardScreen(vm: SeaConditionsViewModel) {
                     IconButton(onClick = { showSettings = true }) {
                         Icon(Icons.Rounded.Tune, contentDescription = "Schedule & Settings", tint = SeaColors.Ink)
                     }
-                    IconButton(onClick = { vm.refresh() }) {
+                    IconButton(onClick = {
+                        waveTrigger++
+                        vm.refresh()
+                    }) {
                         Icon(Icons.Rounded.Refresh, contentDescription = "Refresh", tint = SeaColors.Ink)
                     }
                 }
@@ -242,6 +247,9 @@ fun DashboardScreen(vm: SeaConditionsViewModel) {
                 item { Spacer(Modifier.height(24.dp)) }
             }
         }
+    }
+
+    WaveCrashOverlay(triggerKey = waveTrigger)
     }
 
     if (showSettings) {
@@ -1076,3 +1084,117 @@ private fun SettingsSheetContent(
         }
     }
 }
+
+private data class WaterDrop(val xFrac: Float, val yFrac: Float, val radiusDp: Float, val speed: Float)
+
+@Composable
+private fun WaveCrashOverlay(triggerKey: Int) {
+    val progress = remember { androidx.compose.animation.core.Animatable(0f) }
+    var visible by remember { mutableStateOf(false) }
+
+    val drops = remember {
+        listOf(
+            WaterDrop(0.14f, 0.28f, 5.5f, 0.08f),
+            WaterDrop(0.28f, 0.42f, 8.0f, 0.12f),
+            WaterDrop(0.45f, 0.22f, 4.5f, 0.07f),
+            WaterDrop(0.62f, 0.36f, 9.0f, 0.14f),
+            WaterDrop(0.79f, 0.26f, 6.0f, 0.09f),
+            WaterDrop(0.88f, 0.48f, 7.5f, 0.11f),
+            WaterDrop(0.21f, 0.62f, 6.5f, 0.10f),
+            WaterDrop(0.38f, 0.54f, 5.0f, 0.08f),
+            WaterDrop(0.55f, 0.68f, 8.5f, 0.13f),
+            WaterDrop(0.73f, 0.58f, 5.5f, 0.09f),
+            WaterDrop(0.11f, 0.78f, 7.0f, 0.10f),
+            WaterDrop(0.48f, 0.82f, 6.0f, 0.09f),
+            WaterDrop(0.68f, 0.76f, 7.5f, 0.11f),
+            WaterDrop(0.85f, 0.72f, 4.5f, 0.07f)
+        )
+    }
+
+    LaunchedEffect(triggerKey) {
+        visible = true
+        progress.snapTo(0f)
+        progress.animateTo(
+            targetValue = 1f,
+            animationSpec = androidx.compose.animation.core.tween(
+                durationMillis = 1250,
+                easing = androidx.compose.animation.core.FastOutSlowInEasing
+            )
+        )
+        visible = false
+    }
+
+    if (!visible) return
+
+    Canvas(modifier = Modifier.fillMaxSize()) {
+        val p = progress.value
+        val w = size.width
+        val h = size.height
+
+        // Phase 1 (0..0.6): Wave sweeps upward & recedes
+        if (p < 0.65f) {
+            val waveT = (p / 0.65f)
+            val crestY = if (waveT < 0.5f) {
+                h - (waveT * 2f) * (h * 0.75f)
+            } else {
+                (h * 0.25f) + ((waveT - 0.5f) * 2f) * (h * 0.85f)
+            }
+            val alpha = (1f - waveT).coerceIn(0f, 0.72f)
+
+            val wavePath = Path().apply {
+                moveTo(0f, h)
+                lineTo(0f, crestY + 40f)
+                cubicTo(
+                    w * 0.25f, crestY - 70f,
+                    w * 0.60f, crestY + 55f,
+                    w, crestY - 25f
+                )
+                lineTo(w, h)
+                close()
+            }
+            drawPath(wavePath, color = SeaColors.Ocean.copy(alpha = alpha * 0.65f))
+
+            val foamPath = Path().apply {
+                moveTo(0f, crestY + 40f)
+                cubicTo(
+                    w * 0.25f, crestY - 70f,
+                    w * 0.60f, crestY + 55f,
+                    w, crestY - 25f
+                )
+            }
+            drawPath(
+                foamPath,
+                color = SeaColors.Paper.copy(alpha = alpha),
+                style = Stroke(width = 16f, cap = StrokeCap.Round)
+            )
+        }
+
+        // Phase 2 (0.25..1.0): Water droplets bead on the screen and drip/fade
+        if (p > 0.22f) {
+            val dropT = ((p - 0.22f) / 0.78f).coerceIn(0f, 1f)
+            val dropAlpha = (1f - dropT * dropT).coerceIn(0f, 0.85f)
+            drops.forEach { d ->
+                val cx = d.xFrac * w
+                val cy = d.yFrac * h + (dropT * d.speed * h)
+                val r = d.radiusDp.dp.toPx()
+                drawCircle(
+                    color = SeaColors.Ocean.copy(alpha = dropAlpha * 0.28f),
+                    radius = r,
+                    center = Offset(cx, cy)
+                )
+                drawCircle(
+                    color = Color.White.copy(alpha = dropAlpha * 0.7f),
+                    radius = r,
+                    center = Offset(cx, cy),
+                    style = Stroke(width = 2.5f)
+                )
+                drawCircle(
+                    color = Color.White.copy(alpha = dropAlpha * 0.9f),
+                    radius = r * 0.28f,
+                    center = Offset(cx - r * 0.3f, cy - r * 0.3f)
+                )
+            }
+        }
+    }
+}
+
