@@ -1,6 +1,8 @@
 package dev.billy.seaconditions.domain
 
 import dev.billy.seaconditions.data.*
+import java.time.ZoneId
+import java.time.ZonedDateTime
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -8,15 +10,19 @@ import kotlin.math.roundToInt
 object ConditionsEngine {
 
     fun evaluate(days: List<DayForecast>, prefs: UserPrefs): DashboardData {
+        val nowPt = ZonedDateTime.now(ZoneId.of("America/Los_Angeles"))
+        val today = nowPt.toLocalDate()
+        val currentHour = nowPt.hour
+
         val allSurf = mutableListOf<EvaluatedBlock>()
         val allSnorkel = mutableListOf<EvaluatedBlock>()
 
         val summaries = days.map { day ->
             val blocks = getDayBlocks(day, prefs)
-            val surfBlocks = blocks.mapNotNull { evaluateBlock(day, it, SpotType.SURF, prefs) }
-            val snorkelBlocks = blocks.mapNotNull { evaluateBlock(day, it, SpotType.SNORKEL, prefs) }
-            allSurf += surfBlocks
-            allSnorkel += snorkelBlocks
+            val surfBlocks = blocks.mapNotNull { evaluateBlock(day, it, SpotType.SURF, prefs, today, currentHour) }
+            val snorkelBlocks = blocks.mapNotNull { evaluateBlock(day, it, SpotType.SNORKEL, prefs, today, currentHour) }
+            allSurf += surfBlocks.filterNot { it.isPast }
+            allSnorkel += snorkelBlocks.filterNot { it.isPast }
             DaySummary(day, surfBlocks, snorkelBlocks)
         }
 
@@ -94,9 +100,14 @@ object ConditionsEngine {
         day: DayForecast,
         block: TimeBlock,
         spotType: SpotType,
-        prefs: UserPrefs
+        prefs: UserPrefs,
+        today: java.time.LocalDate,
+        currentHour: Int
     ): EvaluatedBlock? {
-        val hours = day.hours.filter { it.hour in block.startHour..block.endHour }
+        val isToday = day.date == today
+        val isPast = isToday && currentHour > block.endHour
+        val effectiveStart = if (isToday && !isPast && currentHour > block.startHour) currentHour else block.startHour
+        val hours = day.hours.filter { it.hour in effectiveStart..block.endHour }
         if (hours.isEmpty()) return null
 
         val scored = hours.map { pt ->
@@ -132,7 +143,7 @@ object ConditionsEngine {
         val planAhead = day.dayIndex >= 2
         val avgScore = rep.map { it.third.second }.average()
         val rankScore = avgScore + if (planAhead) 4.0 else 0.0
-        val timeRange = "${formatHour(block.startHour)}–${formatHour(block.endHour + 1)}"
+        val timeRange = "${formatHour(effectiveStart)}–${formatHour(block.endHour + 1)}"
         val bestSub = if (hours.size > 4 && goList.isNotEmpty() && goList.size < hours.size) {
             "Peak ${formatHour(goList.first().first.hour)}–${formatHour(goList.last().first.hour + 1)}"
         } else {
@@ -156,6 +167,7 @@ object ConditionsEngine {
                 rating = rating,
                 rankScore = rankScore,
                 planAhead = planAhead,
+                isPast = isPast,
                 tideTrend = tideTrend,
                 primaryHeightFt = rep.map { it.second.waveFt }.average(),
                 periodSec = period,
@@ -180,6 +192,7 @@ object ConditionsEngine {
                 rating = rating,
                 rankScore = rankScore,
                 planAhead = planAhead,
+                isPast = isPast,
                 tideTrend = tideTrend,
                 primaryHeightFt = swell,
                 periodSec = period,

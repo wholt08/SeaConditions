@@ -779,9 +779,10 @@ private fun BlockDetailCard(b: EvaluatedBlock) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "${b.block.name}  ${b.timeRange}",
+                        text = "${b.block.name}  ${b.timeRange}" + if (b.isPast) " (Passed)" else "",
                         fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp
+                        fontSize = 13.sp,
+                        color = if (b.isPast) SeaColors.InkMuted else SeaColors.Ink
                     )
                     RatingStamp(b.rating)
                 }

@@ -1034,8 +1034,26 @@
         return blocks;
       }
 
-      function evaluateBlock(day, block, spotType) {
-        const hours = day.hours.filter(h => h.hour >= block.startHour && h.hour <= block.endHour);
+      function getPacificNow() {
+        const parts = new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'America/Los_Angeles',
+          year: 'numeric', month: '2-digit', day: '2-digit',
+          hour: '2-digit', hour12: false
+        }).formatToParts(new Date());
+        const get = t => parts.find(p => p.type === t)?.value;
+        return {
+          todayStr: `${get('year')}-${get('month')}-${get('day')}`,
+          currentHour: parseInt(get('hour'), 10) % 24
+        };
+      }
+
+      function evaluateBlock(day, block, spotType, ptNow) {
+        const isToday = day.dateStr === ptNow.todayStr;
+        const isPast = isToday && ptNow.currentHour > block.endHour;
+        const effectiveStart = (isToday && !isPast && ptNow.currentHour > block.startHour)
+          ? ptNow.currentHour
+          : block.startHour;
+        const hours = day.hours.filter(h => h.hour >= effectiveStart && h.hour <= block.endHour);
         if (!hours.length) return null;
 
         const scored = hours.map(h => ({
@@ -1059,7 +1077,7 @@
 
         const planAhead = day.dayIndex >= 2;
         const rankScore = avg(rep, x => x.score) + (planAhead ? 4 : 0);
-        const timeRange = `${formatHour(block.startHour)}–${formatHour(block.endHour + 1)}`;
+        const timeRange = `${formatHour(effectiveStart)}–${formatHour(block.endHour + 1)}`;
         let bestSub = '';
         if (hours.length > 4 && goHours.length > 0 && goHours.length < hours.length) {
           bestSub = `Peak ${formatHour(goHours[0].hourData.hour)}–${formatHour(goHours[goHours.length - 1].hourData.hour + 1)}`;
@@ -1071,7 +1089,7 @@
           const rainy = rep.some(x => isRainy(x.hourData.enc.weatherCode, x.hourData.enc.precip));
           const sky = rainy ? '🌧️ Rain' : describeWeather(rep[0].hourData.enc.weatherCode, 0);
           return {
-            day, block, timeRange, bestSub, status, rankScore, planAhead, tideTrend,
+            day, block, timeRange, bestSub, status, rankScore, planAhead, isPast, tideTrend,
             wave: avg(rep, x => x.hourData.enc.wave),
             period: avg(rep, x => x.hourData.enc.period),
             wind: avg(rep, x => x.hourData.enc.wind),
@@ -1087,21 +1105,22 @@
         const airTemp = avg(rep, x => x.hourData.lj.airTemp);
         const sky = describeWeather(rep[0].hourData.lj.weatherCode, rep[0].hourData.lj.precip);
         return {
-          day, block, timeRange, bestSub, status, rankScore, planAhead, tideTrend,
+          day, block, timeRange, bestSub, status, rankScore, planAhead, isPast, tideTrend,
           swell, period, wind, rain48h, waterTemp, airTemp, sky,
           visibility: estimateVisibility(swell, period, wind, rain48h, tideTrend)
         };
       }
 
       function computeAll() {
+        const ptNow = getPacificNow();
         const surfWindows = [];
         const snorkelWindows = [];
         const daySummaries = rawData.map(day => {
           const blocks = getDayBlocks(day);
-          const surfBlocks = blocks.map(b => evaluateBlock(day, b, 'surf')).filter(Boolean);
-          const snorkelBlocks = blocks.map(b => evaluateBlock(day, b, 'snorkel')).filter(Boolean);
-          surfWindows.push(...surfBlocks);
-          snorkelWindows.push(...snorkelBlocks);
+          const surfBlocks = blocks.map(b => evaluateBlock(day, b, 'surf', ptNow)).filter(Boolean);
+          const snorkelBlocks = blocks.map(b => evaluateBlock(day, b, 'snorkel', ptNow)).filter(Boolean);
+          surfWindows.push(...surfBlocks.filter(b => !b.isPast));
+          snorkelWindows.push(...snorkelBlocks.filter(b => !b.isPast));
           return { day, surfBlocks, snorkelBlocks };
         });
 

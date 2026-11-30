@@ -97,6 +97,7 @@ data class EvaluatedBlock(
     val rating: Rating,
     val rankScore: Double,
     val planAhead: Boolean,
+    val isPast: Boolean = false,
     val tideTrend: String,
     val primaryHeightFt: Double,
     val periodSec: Double,

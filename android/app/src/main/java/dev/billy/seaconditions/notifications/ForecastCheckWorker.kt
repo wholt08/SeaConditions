@@ -47,11 +47,11 @@ class ForecastCheckWorker(
             }
 
             val goSurf = if (prefs.notifySurf) {
-                data.days.flatMap { it.surfBlocks }.filter { it.rating == Rating.GO }
+                data.days.flatMap { it.surfBlocks }.filter { !it.isPast && it.rating == Rating.GO }
             } else emptyList()
 
             val goSnorkel = if (prefs.notifySnorkel) {
-                data.days.flatMap { it.snorkelBlocks }.filter { it.rating == Rating.GO }
+                data.days.flatMap { it.snorkelBlocks }.filter { !it.isPast && it.rating == Rating.GO }
             } else emptyList()
 
             val title: String
