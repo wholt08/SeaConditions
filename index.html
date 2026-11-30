@@ -3,644 +3,435 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SeaConditions — North County Surf &amp; La Jolla Snorkel Log</title>
+  <title>SeaConditions — North County Surf &amp; La Jolla Snorkel</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 108 108'%3E%3Crect width='108' height='108' rx='24' fill='%23145374'/%3E%3Cpath d='M0,62h108v46H0z' fill='%23114561'/%3E%3Ccircle cx='68' cy='36' r='14' fill='%23FFD166'/%3E%3Cpath d='M18,68 Q34,54 50,64 T82,58 L90,82 L18,82 Z' fill='%23167C55'/%3E%3Cpath d='M18,74 C28,54 44,44 60,48 C52,51 49,58 55,63 C61,67 74,60 90,68 L90,82 L18,82 Z' fill='%23FFFDF8'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --sand: #f6f1e7;
-      --sand-dark: #ebe3d3;
-      --paper: #fffdf8;
-      --ink: #122634;
-      --ink-soft: #485e6e;
-      --ink-muted: #7c8f9c;
+      --bg: #071a21;
+      --card: #0d2d38;
+      --card-inner: #123845;
+      --border: #1b4b5c;
+      --coral: #e8745b;
+      --gold: #f2c94c;
+      --gold-dark: #10252d;
 
-      --ocean: #145374;
-      --ocean-bright: #1d7898;
-      --kelp: #167c55;
-      --kelp-bg: #dff5ea;
-      --amber: #c9730e;
-      --amber-bg: #fef0d5;
-      --coral: #d94f34;
-      --skip-bg: #efeae0;
+      --text: #f3f7f8;
+      --text-soft: #9dc0cb;
+      --text-muted: #6c919e;
 
-      --border: 1.5px solid #122634;
-      --border-light: 1px solid rgba(18, 38, 52, 0.16);
-      --shadow-hard: 3px 3px 0px #122634;
-      --shadow-soft: 0 6px 20px rgba(18, 38, 52, 0.06);
-      --radius: 14px;
+      --go: #1bb978;
+      --go-text: #06291b;
+      --fair: #f2c94c;
+      --fair-text: #2b2104;
+      --skip: #234957;
+      --skip-text: #9dc0cb;
+
+      --radius: 16px;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: var(--sand);
-      background-image: radial-gradient(rgba(18, 38, 52, 0.055) 1px, transparent 1px);
-      background-size: 20px 20px;
-      color: var(--ink);
+      background: var(--bg);
+      color: var(--text);
       line-height: 1.45;
       -webkit-font-smoothing: antialiased;
     }
 
-    h1, h2, h3, .display {
-      font-family: 'Bricolage Grotesque', Georgia, serif;
-      letter-spacing: -0.025em;
-    }
-
-    .mono {
-      font-family: 'IBM Plex Mono', ui-monospace, monospace;
-    }
+    .mono { font-family: 'IBM Plex Mono', ui-monospace, monospace; }
 
     .wrap {
-      max-width: 1220px;
+      max-width: 780px;
       margin: 0 auto;
-      padding: 20px 18px 64px;
+      padding: 20px 16px 64px;
     }
 
-    /* Top Masthead */
-    .masthead {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: flex-end;
-      gap: 14px;
-      padding-bottom: 16px;
-      border-bottom: 2px solid var(--ink);
-      margin-bottom: 18px;
+    /* Hero Card */
+    .hero-card {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(180deg, #103542 0%, #0b2732 100%);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px 22px 44px;
+      margin-bottom: 14px;
     }
 
-    .kicker {
-      font-family: 'IBM Plex Mono', monospace;
+    .hero-kicker {
       font-size: 0.72rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
-      color: var(--ocean);
-      margin-bottom: 3px;
-    }
-
-    .masthead h1 {
-      font-size: clamp(1.75rem, 3.6vw, 2.55rem);
       font-weight: 800;
-      line-height: 1.05;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 12px;
     }
 
-    .masthead-right {
+    .hero-row-label {
       display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-soft);
+      margin-bottom: 5px;
+    }
+
+    .hero-pick-title {
+      font-size: clamp(1.3rem, 3.2vw, 1.7rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+      margin-bottom: 4px;
+    }
+
+    .hero-pick-sub {
+      font-size: 0.88rem;
+      color: var(--text-soft);
+    }
+
+    .hero-divider {
+      border: none;
+      border-top: 1px dashed rgba(157, 192, 203, 0.25);
+      margin: 16px 0;
+    }
+
+    .wetsuit-pill {
+      display: inline-block;
+      margin-top: 14px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(157, 192, 203, 0.18);
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .wetsuit-pill.warn {
+      background: rgba(242, 201, 76, 0.14);
+      border-color: rgba(242, 201, 76, 0.45);
+      color: var(--gold);
+    }
+
+    .hero-waves {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 32px;
+      pointer-events: none;
+    }
+
+    /* Action / Status Bar */
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
       flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+      padding: 0 2px;
+    }
+
+    .status-meta {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .actions {
+      display: flex;
       align-items: center;
       gap: 8px;
     }
-
-    .live-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      background: var(--paper);
-      border: var(--border);
-      border-radius: 999px;
-      padding: 5px 12px;
-      font-size: 0.76rem;
-      font-weight: 600;
-    }
-
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--kelp);
-    }
-    .dot.loading { background: var(--amber); animation: blink 1s infinite; }
-    .dot.error { background: var(--coral); }
-    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
 
     .btn {
       font-family: inherit;
       font-size: 0.8rem;
       font-weight: 700;
-      padding: 7px 13px;
-      border-radius: 9px;
-      border: var(--border);
-      background: var(--paper);
-      color: var(--ink);
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
       cursor: pointer;
-      box-shadow: 2px 2px 0 var(--ink);
-      transition: transform 0.1s ease, box-shadow 0.1s ease;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
+      transition: opacity 0.15s ease, transform 0.1s ease;
+    }
+    .btn:hover { opacity: 0.9; transform: translateY(-1px); }
+    .btn-gold {
+      background: var(--gold);
+      color: var(--gold-dark);
+      border-color: var(--gold);
     }
 
-    .btn:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--ink); }
-    .btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--ink); }
-    .btn-primary { background: #ffd166; }
-
-    /* Compact Control Bar */
-    .control-bar {
-      background: var(--paper);
-      border: var(--border);
+    /* Right Now Card */
+    .now-card {
+      background: var(--card);
+      border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 12px 16px;
-      box-shadow: var(--shadow-hard);
-      margin-bottom: 24px;
-    }
-
-    .control-bar-top {
+      margin-bottom: 20px;
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
       justify-content: space-between;
-      gap: 12px;
-    }
-
-    .quick-schedule {
-      display: flex;
-      flex-wrap: wrap;
       align-items: center;
+      flex-wrap: wrap;
       gap: 10px;
-      font-size: 0.84rem;
-      font-weight: 600;
     }
 
-    .quick-schedule select {
-      font-family: 'IBM Plex Mono', monospace;
-      font-size: 0.8rem;
-      font-weight: 600;
-      background: var(--sand);
-      border: var(--border);
-      border-radius: 7px;
-      padding: 4px 8px;
-      color: var(--ink);
-      cursor: pointer;
+    .now-left {
+      font-size: 0.82rem;
+      color: var(--text-soft);
+    }
+    .now-left strong { color: var(--text); }
+
+    .now-pills {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.78rem;
+      color: var(--text-soft);
     }
 
-    .thresholds-drawer {
+    /* Settings Drawer */
+    .settings-panel {
       display: none;
-      margin-top: 14px;
-      padding-top: 14px;
-      border-top: var(--border-light);
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 18px;
     }
+    .settings-panel.open { display: block; }
 
-    .thresholds-drawer.open {
+    .settings-grid {
       display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
     }
 
-    .slider-box {
-      background: var(--sand);
-      border: var(--border-light);
+    .setting-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
       border-radius: 10px;
       padding: 10px 12px;
     }
 
-    .slider-head {
+    .setting-head {
       display: flex;
       justify-content: space-between;
-      font-size: 0.78rem;
-      font-weight: 700;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--text-soft);
       margin-bottom: 6px;
     }
 
-    .slider-head span:last-child {
-      font-family: 'IBM Plex Mono', monospace;
-      color: var(--ocean);
+    select {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 5px 8px;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 600;
     }
 
     input[type="range"] {
       width: 100%;
-      accent-color: var(--ocean);
+      accent-color: var(--gold);
       cursor: pointer;
     }
 
-    /* 2-Second Glance Matrix */
-    .section-head {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: baseline;
-      gap: 8px;
+    /* Pills */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+    .pill-go { background: var(--go); color: var(--go-text); }
+    .pill-fair { background: var(--fair); color: var(--fair-text); }
+    .pill-skip { background: var(--skip); color: var(--skip-text); }
+
+    /* Day by day */
+    .section-heading {
+      font-size: 1.25rem;
+      font-weight: 800;
       margin-bottom: 12px;
     }
 
-    .section-head h2 {
-      font-size: 1.35rem;
-      font-weight: 800;
-    }
-
-    .section-sub {
-      font-size: 0.82rem;
-      color: var(--ink-soft);
-    }
-
-    .glance-matrix {
-      background: var(--paper);
-      border: var(--border);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow-hard);
-      overflow-x: auto;
-      margin-bottom: 28px;
-    }
-
-    .matrix-table {
-      width: 100%;
-      min-width: 720px;
-      border-collapse: collapse;
-    }
-
-    .matrix-table th, .matrix-table td {
-      border-bottom: var(--border-light);
-      border-right: var(--border-light);
-      padding: 10px 8px;
-      text-align: center;
-      vertical-align: top;
-    }
-
-    .matrix-table th:last-child, .matrix-table td:last-child { border-right: none; }
-    .matrix-table tr:last-child td { border-bottom: none; }
-
-    .matrix-table thead th {
-      background: var(--sand-dark);
-      font-size: 0.78rem;
-      font-weight: 700;
-      padding: 10px 6px;
-    }
-
-    .matrix-table thead th.ahead-col {
-      background: #e2efe8;
-    }
-
-    .matrix-spot-col {
-      text-align: left !important;
-      width: 155px;
-      padding-left: 14px !important;
-      background: var(--paper);
-      font-weight: 700;
-      font-size: 0.86rem;
-    }
-
-    .matrix-spot-sub {
-      display: block;
-      font-size: 0.7rem;
-      font-weight: 500;
-      color: var(--ink-soft);
-      margin-top: 2px;
-    }
-
-    .matrix-chips {
+    .days-list {
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 14px;
     }
 
-    .m-chip {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      padding: 5px 7px;
-      border-radius: 7px;
-      font-size: 0.72rem;
-      font-weight: 700;
-      cursor: pointer;
-      border: 1px solid transparent;
-      text-decoration: none;
-      color: inherit;
-      transition: transform 0.1s ease;
-    }
-
-    .m-chip:hover { transform: scale(1.03); }
-    .m-chip.go { background: var(--kelp-bg); border-color: var(--kelp); color: #0c4d34; }
-    .m-chip.fair { background: var(--amber-bg); border-color: var(--amber); color: #7a4100; }
-    .m-chip.skip { background: var(--skip-bg); border-color: rgba(18,38,52,0.12); color: var(--ink-muted); }
-
-    .m-chip-label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.03em; }
-    .m-chip-stat { font-family: 'IBM Plex Mono', monospace; font-size: 0.69rem; }
-
-    /* Best Upcoming Tickets */
-    .tickets-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 18px;
-      margin-bottom: 30px;
-    }
-
-    @media (max-width: 820px) {
-      .tickets-grid { grid-template-columns: 1fr; }
-    }
-
-    .ticket-col {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .ticket-col-title {
-      font-family: 'Bricolage Grotesque', serif;
-      font-size: 1.05rem;
-      font-weight: 800;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 2px;
-    }
-
-    .ticket {
-      background: var(--paper);
-      border: var(--border);
+    .day-card {
+      background: var(--card);
+      border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 13px 15px;
-      box-shadow: var(--shadow-hard);
-      display: grid;
-      grid-template-columns: auto 1fr auto;
-      gap: 12px;
-      align-items: center;
-      cursor: pointer;
-      transition: transform 0.12s ease;
+      padding: 16px 18px;
     }
 
-    .ticket:hover { transform: translate(-1px, -1px); }
-
-    .ticket.ahead {
-      background: linear-gradient(135deg, #fffdf8 0%, #f1f8f4 100%);
+    .day-card.today {
+      border-color: var(--coral);
+      box-shadow: 0 0 0 1px rgba(232, 116, 91, 0.25);
     }
 
-    .ticket-rank {
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      border: var(--border);
-      display: grid;
-      place-items: center;
-      font-family: 'Bricolage Grotesque', serif;
-      font-weight: 800;
-      font-size: 1rem;
-      background: var(--sand);
-    }
-
-    .ticket-title {
-      font-weight: 700;
-      font-size: 0.94rem;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .ahead-tag {
-      font-family: 'IBM Plex Mono', monospace;
-      font-size: 0.65rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      padding: 2px 6px;
-      border-radius: 5px;
-      background: #d3ede1;
-      color: #0e5237;
-      border: 1px solid #167c55;
-    }
-
-    .ticket-verdict {
-      font-size: 0.8rem;
-      color: var(--ink-soft);
-      margin-top: 3px;
-    }
-
-    /* Stamps */
-    .stamp {
-      font-family: 'IBM Plex Mono', monospace;
-      font-size: 0.74rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      padding: 4px 10px;
-      border-radius: 7px;
-      border: 1.5px solid;
-      white-space: nowrap;
-    }
-    .stamp-go { background: var(--kelp-bg); color: #0c4d34; border-color: var(--kelp); }
-    .stamp-fair { background: var(--amber-bg); color: #7a4100; border-color: var(--amber); }
-    .stamp-skip { background: var(--skip-bg); color: var(--ink-muted); border-color: rgba(18,38,52,0.22); }
-
-    /* Filter Tabs */
-    .tabs {
-      display: inline-flex;
-      border: var(--border);
-      border-radius: 9px;
-      overflow: hidden;
-      background: var(--paper);
-    }
-
-    .tab-btn {
-      border: none;
-      background: transparent;
-      padding: 6px 12px;
-      font-family: inherit;
-      font-size: 0.78rem;
-      font-weight: 700;
-      color: var(--ink-soft);
-      cursor: pointer;
-      border-right: var(--border-light);
-    }
-    .tab-btn:last-child { border-right: none; }
-    .tab-btn.active { background: var(--ink); color: var(--paper); }
-
-    /* 7-Day Detailed Field Log */
-    .days-stack {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(355px, 1fr));
-      gap: 16px;
-    }
-
-    @media (max-width: 420px) {
-      .days-stack { grid-template-columns: 1fr; }
-    }
-
-    .day-log {
-      background: var(--paper);
-      border: var(--border);
-      border-radius: var(--radius);
-      padding: 15px;
-      box-shadow: var(--shadow-soft);
-      display: flex;
-      flex-direction: column;
-      gap: 11px;
-    }
-
-    .day-log.highlight-flash {
-      outline: 3px solid var(--ocean-bright);
-      outline-offset: 2px;
-    }
-
-    .day-log-head {
+    .day-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding-bottom: 8px;
-      border-bottom: var(--border-light);
+      margin-bottom: 12px;
     }
 
-    .day-log-title {
-      font-family: 'Bricolage Grotesque', serif;
+    .day-name {
       font-size: 1.08rem;
       font-weight: 800;
     }
+    .day-date {
+      font-size: 0.86rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-left: 6px;
+    }
 
-    .day-pill {
-      font-family: 'IBM Plex Mono', monospace;
-      font-size: 0.68rem;
-      font-weight: 600;
-      padding: 2px 8px;
+    .wave-range-pill {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
       border-radius: 999px;
-      background: var(--sand);
-      border: var(--border-light);
-      color: var(--ink-soft);
-    }
-
-    .chart-box {
-      background: var(--sand);
-      border: var(--border-light);
-      border-radius: 10px;
-      padding: 8px 10px 6px;
-    }
-
-    .chart-legend {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.68rem;
-      color: var(--ink-soft);
-      margin-bottom: 4px;
-      font-weight: 600;
-    }
-
-    .spot-group-label {
-      font-family: 'IBM Plex Mono', monospace;
-      font-size: 0.7rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--ocean);
-      margin-top: 2px;
-    }
-
-    .block-card {
-      border: var(--border-light);
-      border-radius: 10px;
-      padding: 9px 11px;
-      background: #fff;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .block-card.go { border-left: 4px solid var(--kelp); }
-    .block-card.fair { border-left: 4px solid var(--amber); }
-    .block-card.skip { border-left: 4px solid #cbd5e1; opacity: 0.78; }
-
-    .block-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .block-title {
-      font-size: 0.84rem;
-      font-weight: 700;
-    }
-
-    .block-hours {
-      font-family: 'IBM Plex Mono', monospace;
-      font-size: 0.72rem;
-      color: var(--ink-soft);
-      margin-left: 4px;
-    }
-
-    .block-stats {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      font-size: 0.77rem;
-      color: var(--ink-soft);
-    }
-
-    .block-stats strong {
-      font-family: 'IBM Plex Mono', monospace;
-      color: var(--ink);
-    }
-
-    .tip-line {
+      padding: 4px 10px;
       font-size: 0.74rem;
-      line-height: 1.35;
-      padding: 5px 8px;
-      border-radius: 7px;
-      background: var(--sand);
-      color: var(--ink-soft);
-      border-left: 3px solid var(--ocean);
-    }
-    .tip-line.warn {
-      background: var(--amber-bg);
-      color: #6b3800;
-      border-left-color: var(--amber);
+      font-weight: 700;
+      color: var(--gold);
     }
 
-    .hourly-toggle {
-      align-self: flex-start;
+    .spot-line {
+      display: grid;
+      grid-template-columns: 74px 1fr;
+      gap: 10px;
+      padding: 9px 0;
+      border-top: 1px solid rgba(157, 192, 203, 0.12);
+    }
+
+    .spot-tag {
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: var(--gold);
+      padding-top: 2px;
+    }
+
+    .spot-headline {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 0.94rem;
+    }
+
+    .spot-detail {
+      font-size: 0.82rem;
+      color: var(--text-soft);
+      margin-top: 3px;
+    }
+
+    .work-note {
+      font-size: 0.78rem;
+      font-style: italic;
+      color: var(--text-muted);
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(157, 192, 203, 0.12);
+    }
+
+    .details-toggle {
+      margin-top: 10px;
       background: none;
-      border: none;
-      font-family: 'IBM Plex Mono', monospace;
-      font-size: 0.72rem;
-      font-weight: 600;
-      color: var(--ocean);
+      border: 1px solid transparent;
+      padding: 5px 0;
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--gold);
       cursor: pointer;
-      padding: 2px 0;
-      text-decoration: underline;
+    }
+    .details-toggle:hover { text-decoration: underline; }
+
+    .details-drawer {
+      display: none;
+      margin-top: 10px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(157, 192, 203, 0.14);
+    }
+    .details-drawer.open { display: block; }
+
+    .hour-strip {
+      display: grid;
+      grid-template-columns: repeat(13, 1fr);
+      gap: 4px;
+      margin-bottom: 10px;
     }
 
-    .hourly-table {
-      display: none;
+    .hour-bar {
+      height: 18px;
+      border-radius: 3px;
+      background: #8f7e38;
+      position: relative;
+    }
+    .hour-bar.go { background: var(--go); }
+    .hour-bar.fair { background: var(--gold); }
+    .hour-bar.work { background: var(--coral); opacity: 0.85; }
+    .hour-bar.skip { background: #264855; }
+
+    .hour-table {
       width: 100%;
       border-collapse: collapse;
       font-family: 'IBM Plex Mono', monospace;
-      font-size: 0.7rem;
-      margin-top: 4px;
+      font-size: 0.72rem;
+      color: var(--text-soft);
     }
-
-    .hourly-table.open { display: table; }
-    .hourly-table th, .hourly-table td {
+    .hour-table th, .hour-table td {
       padding: 4px 5px;
-      border-bottom: 1px solid rgba(18, 38, 52, 0.08);
+      border-bottom: 1px solid rgba(157, 192, 203, 0.1);
       text-align: left;
     }
-    .hourly-table th { color: var(--ink-muted); font-weight: 600; }
+    .hour-table th { color: var(--text-muted); }
 
     .error-box {
       display: none;
-      background: #fde8e4;
-      border: 1.5px solid var(--coral);
-      color: #7d1d0c;
-      padding: 12px 16px;
-      border-radius: 10px;
-      margin-bottom: 18px;
+      background: rgba(232, 116, 91, 0.15);
+      border: 1px solid var(--coral);
+      color: #ffd5cc;
+      padding: 12px 14px;
+      border-radius: 12px;
+      margin-bottom: 14px;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
-      font-size: 0.85rem;
-      font-weight: 600;
+      font-size: 0.84rem;
     }
 
     .toast {
       position: fixed;
       bottom: 20px;
       right: 20px;
-      background: var(--ink);
-      color: var(--paper);
-      padding: 10px 16px;
-      border-radius: 9px;
-      font-size: 0.82rem;
-      font-weight: 600;
+      background: var(--gold);
+      color: var(--gold-dark);
+      padding: 9px 15px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
       opacity: 0;
       transform: translateY(8px);
       pointer-events: none;
@@ -652,111 +443,80 @@
 </head>
 <body>
   <div class="wrap">
-    <header class="masthead">
-      <div>
-        <div class="kicker">North County &amp; La Jolla • 7-Day Ocean Field Log</div>
-        <h1>Surf &amp; Snorkel Lookahead</h1>
-      </div>
-      <div class="masthead-right">
-        <span class="live-badge">
-          <span class="dot loading" id="statusDot"></span>
-          <span id="statusText">Loading Open-Meteo...</span>
-        </span>
-        <button class="btn" id="toggleSlidersBtn">Settings</button>
-        <button class="btn" id="copySummaryBtn">Copy Text Summary</button>
-        <button class="btn btn-primary" id="refreshBtn">Refresh</button>
-      </div>
-    </header>
-
     <div class="error-box" id="errorBanner">
-      <span id="errorMessage">Unable to load marine forecast.</span>
+      <span id="errorMessage">Unable to load Open-Meteo data.</span>
       <button class="btn" id="retryBtn">Retry</button>
     </div>
 
-    <!-- Collapsible Settings & Thresholds Drawer -->
-    <section class="control-bar" id="thresholdsDrawer" style="display:none;" aria-label="Schedule and thresholds">
-      <div class="control-bar-top" style="margin-bottom:12px;">
-        <div class="quick-schedule">
-          <span>Mon–Fri Work:</span>
-          <select id="workStartSelect" aria-label="Work start hour"></select>
+    <!-- Hero Summary Card -->
+    <section class="hero-card" id="heroCard" aria-label="This week in the water">
+      <div class="hero-kicker">ENCINITAS &amp; LA JOLLA • THIS WEEK IN THE WATER</div>
+      <div style="color:var(--text-soft); font-size:0.9rem;">Loading live swell, wind &amp; water temp...</div>
+      <svg class="hero-waves" viewBox="0 0 1200 40" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0,18 Q180,4 360,18 T720,18 T1080,18 T1200,14 L1200,40 L0,40 Z" fill="rgba(157,192,203,0.16)" />
+        <path d="M0,26 Q200,12 420,24 T840,22 T1200,26 L1200,40 L0,40 Z" fill="rgba(157,192,203,0.22)" />
+      </svg>
+    </section>
+
+    <!-- Status & Actions -->
+    <div class="status-bar">
+      <span class="status-meta" id="statusText">Loading Open-Meteo...</span>
+      <div class="actions">
+        <button class="btn" id="toggleSettingsBtn">Settings</button>
+        <button class="btn" id="copySummaryBtn">Copy Summary</button>
+        <button class="btn btn-gold" id="refreshBtn">Refresh</button>
+      </div>
+    </div>
+
+    <!-- Collapsible Settings Drawer -->
+    <section class="settings-panel" id="settingsPanel" aria-label="Schedule and thresholds">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px; font-size:0.82rem; font-weight:600;">
+          <span>M–F Work:</span>
+          <select id="workStartSelect" aria-label="Work start"></select>
           <span>to</span>
-          <select id="workEndSelect" aria-label="Work end hour"></select>
+          <select id="workEndSelect" aria-label="Work end"></select>
           <span style="margin-left:6px;">Wetsuit:</span>
-          <select id="wetsuitSelect" aria-label="Wetsuit thickness">
-            <option value="none">Boardshorts / Rashguard</option>
-            <option value="2mm">2mm Spring Suit</option>
-            <option value="3/2" selected>3/2mm Fullsuit</option>
-            <option value="4/3">4/3mm Fullsuit</option>
-            <option value="4/3+">4/3mm + Hood/Booties</option>
+          <select id="wetsuitSelect" aria-label="Wetsuit">
+            <option value="none">Boardshorts</option>
+            <option value="2mm">2mm Spring</option>
+            <option value="3/2" selected>3/2mm Full</option>
+            <option value="4/3">4/3mm Full</option>
+            <option value="4/3+">4/3mm + Hood</option>
           </select>
         </div>
-        <button class="btn" id="resetControlsBtn" title="Reset defaults">Reset Defaults</button>
+        <button class="btn" id="resetControlsBtn">Reset Defaults</button>
       </div>
 
-      <div class="thresholds-drawer open">
-        <div class="slider-box">
-          <div class="slider-head"><span>Surf Max Wave (Go)</span><span id="surfWaveVal">3.0 ft</span></div>
+      <div class="settings-grid">
+        <div class="setting-box">
+          <div class="setting-head"><span>Surf Max Wave (Go)</span><span id="surfWaveVal">3.0 ft</span></div>
           <input type="range" id="surfWaveSlider" min="1.5" max="6.0" step="0.5" value="3.0" />
         </div>
-        <div class="slider-box">
-          <div class="slider-head"><span>Surf Max Wind (Go)</span><span id="surfWindVal">10 mph</span></div>
+        <div class="setting-box">
+          <div class="setting-head"><span>Surf Max Wind (Go)</span><span id="surfWindVal">10 mph</span></div>
           <input type="range" id="surfWindSlider" min="5" max="20" step="1" value="10" />
         </div>
-        <div class="slider-box">
-          <div class="slider-head"><span>Snorkel Max Swell (Go)</span><span id="snorkelSwellVal">2.0 ft</span></div>
+        <div class="setting-box">
+          <div class="setting-head"><span>Snorkel Max Swell (Go)</span><span id="snorkelSwellVal">2.0 ft</span></div>
           <input type="range" id="snorkelSwellSlider" min="1.0" max="4.0" step="0.5" value="2.0" />
         </div>
-        <div class="slider-box">
-          <div class="slider-head"><span>Snorkel Max Wind (Go)</span><span id="snorkelWindVal">8 mph</span></div>
+        <div class="setting-box">
+          <div class="setting-head"><span>Snorkel Max Wind (Go)</span><span id="snorkelWindVal">8 mph</span></div>
           <input type="range" id="snorkelWindSlider" min="4" max="16" step="1" value="8" />
         </div>
       </div>
     </section>
 
-    <!-- Current Conditions Now -->
-    <div id="currentConditionsWrap" style="margin-bottom:16px;"></div>
+    <!-- Compact Right Now Strip -->
+    <div id="rightNowWrap"></div>
 
-    <!-- Suggested Best Time to Go Out -->
-    <div id="suggestedBestWrap" style="margin-bottom:22px;"></div>
-
-    <!-- 2-Second Glance Matrix -->
-    <section aria-label="7-Day at-a-glance planner">
-      <div class="section-head">
-        <h2>At-a-Glance Week Planner</h2>
-        <span class="section-sub">Tap any session to jump to its tide chart &amp; hourly details</span>
-      </div>
-      <div class="glance-matrix" id="glanceMatrix">
-        <div style="padding:24px; text-align:center; color:var(--ink-soft);">Fetching 7-day swell, wind &amp; rainfall data...</div>
-      </div>
-    </section>
-
-    <!-- Top 3 Best Windows -->
-    <section aria-label="Best upcoming windows">
-      <div class="section-head">
-        <h2>Best Upcoming Sessions</h2>
-        <span class="section-sub">Top 3 open windows per spot • Days 3–7 badged for planning ahead</span>
-      </div>
-      <div class="tickets-grid" id="bestWindowsWrap"></div>
-    </section>
-
-    <!-- 7-Day Detailed Field Log -->
-    <section aria-label="7-Day detailed breakdown">
-      <div class="section-head">
-        <div>
-          <h2>7-Day Tide &amp; Condition Log</h2>
-          <span class="section-sub">Shaded area on charts = blocked work hours • Tide trend from MSL</span>
-        </div>
-        <div class="tabs" role="tablist">
-          <button class="tab-btn active" data-spot="both">Both Spots</button>
-          <button class="tab-btn" data-spot="surf">Encinitas Surf</button>
-          <button class="tab-btn" data-spot="snorkel">La Jolla Snorkel</button>
-        </div>
-      </div>
-      <div class="days-stack" id="daysGrid"></div>
-    </section>
+    <!-- Day by day -->
+    <h2 class="section-heading">Day by day</h2>
+    <div class="days-list" id="daysList"></div>
   </div>
-  <canvas id="waveOverlay" style="position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:999;"></canvas>
 
+  <canvas id="waveOverlay" style="position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:999;"></canvas>
   <div class="toast" id="toast">Copied to clipboard</div>
 
   <script>
@@ -769,49 +529,40 @@
         surfMaxWave: 3.0,
         surfMaxWind: 10,
         snorkelMaxSwell: 2.0,
-        snorkelMaxWind: 8,
-        spotFilter: 'both'
+        snorkelMaxWind: 8
       };
 
       const WETSUIT_RANGES = {
-        none: { label: 'Boardshorts', minComfy: 68, minBarely: 65 },
-        '2mm': { label: '2mm Spring', minComfy: 65, minBarely: 62 },
-        '3/2': { label: '3/2mm', minComfy: 60, minBarely: 57 },
-        '4/3': { label: '4/3mm', minComfy: 55, minBarely: 52 },
-        '4/3+': { label: '4/3mm + Hood/Booties', minComfy: 51, minBarely: 47 }
+        none: { label: 'boardshorts', minComfy: 68, minBarely: 65 },
+        '2mm': { label: '2mm spring', minComfy: 65, minBarely: 62 },
+        '3/2': { label: '3/2 wetsuit', minComfy: 60, minBarely: 57 },
+        '4/3': { label: '4/3 wetsuit', minComfy: 55, minBarely: 52 },
+        '4/3+': { label: '4/3 + hood', minComfy: 51, minBarely: 47 }
       };
 
       let state = loadPrefs();
       let rawData = null;
 
-      const statusDot = document.getElementById('statusDot');
       const statusText = document.getElementById('statusText');
       const errorBanner = document.getElementById('errorBanner');
       const errorMessage = document.getElementById('errorMessage');
-      const glanceMatrix = document.getElementById('glanceMatrix');
-      const bestWindowsWrap = document.getElementById('bestWindowsWrap');
-      const daysGrid = document.getElementById('daysGrid');
+      const heroCard = document.getElementById('heroCard');
+      const rightNowWrap = document.getElementById('rightNowWrap');
+      const daysList = document.getElementById('daysList');
+      const settingsPanel = document.getElementById('settingsPanel');
       const toast = document.getElementById('toast');
 
       const workStartSelect = document.getElementById('workStartSelect');
       const workEndSelect = document.getElementById('workEndSelect');
       const wetsuitSelect = document.getElementById('wetsuitSelect');
       const surfWaveSlider = document.getElementById('surfWaveSlider');
-      const surfWaveVal = document.getElementById('surfWaveVal');
       const surfWindSlider = document.getElementById('surfWindSlider');
-      const surfWindVal = document.getElementById('surfWindVal');
       const snorkelSwellSlider = document.getElementById('snorkelSwellSlider');
-      const snorkelSwellVal = document.getElementById('snorkelSwellVal');
       const snorkelWindSlider = document.getElementById('snorkelWindSlider');
-      const snorkelWindVal = document.getElementById('snorkelWindVal');
-      const thresholdsDrawer = document.getElementById('thresholdsDrawer');
 
       function loadPrefs() {
-        try {
-          return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') };
-        } catch {
-          return { ...DEFAULTS };
-        }
+        try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') }; }
+        catch { return { ...DEFAULTS }; }
       }
 
       function savePrefs() {
@@ -819,6 +570,13 @@
       }
 
       function formatHour(h) {
+        if (h === 0) return '12 AM';
+        if (h < 12) return `${h} AM`;
+        if (h === 12) return '12 PM';
+        return `${h - 12} PM`;
+      }
+
+      function formatHourShort(h) {
         if (h === 0) return '12a';
         if (h < 12) return `${h}a`;
         if (h === 12) return '12p';
@@ -830,14 +588,12 @@
         workEndSelect.innerHTML = '';
         for (let h = 6; h <= 13; h++) {
           const o = document.createElement('option');
-          o.value = h;
-          o.textContent = formatHour(h).replace('a', ' AM').replace('p', ' PM');
+          o.value = h; o.textContent = formatHour(h);
           workStartSelect.appendChild(o);
         }
         for (let h = 11; h <= 19; h++) {
           const o = document.createElement('option');
-          o.value = h;
-          o.textContent = formatHour(h).replace('a', ' AM').replace('p', ' PM');
+          o.value = h; o.textContent = formatHour(h);
           workEndSelect.appendChild(o);
         }
         syncControlInputs();
@@ -851,46 +607,34 @@
         surfWindSlider.value = state.surfMaxWind;
         snorkelSwellSlider.value = state.snorkelMaxSwell;
         snorkelWindSlider.value = state.snorkelMaxWind;
-
-        surfWaveVal.textContent = `${Number(state.surfMaxWave).toFixed(1)} ft`;
-        surfWindVal.textContent = `${state.surfMaxWind} mph`;
-        snorkelSwellVal.textContent = `${Number(state.snorkelMaxSwell).toFixed(1)} ft`;
-        snorkelWindVal.textContent = `${state.snorkelMaxWind} mph`;
-
-        document.querySelectorAll('.tab-btn').forEach(b => {
-          b.classList.toggle('active', b.dataset.spot === state.spotFilter);
-        });
+        document.getElementById('surfWaveVal').textContent = `${Number(state.surfMaxWave).toFixed(1)} ft`;
+        document.getElementById('surfWindVal').textContent = `${state.surfMaxWind} mph`;
+        document.getElementById('snorkelSwellVal').textContent = `${Number(state.snorkelMaxSwell).toFixed(1)} ft`;
+        document.getElementById('snorkelWindVal').textContent = `${state.snorkelMaxWind} mph`;
       }
 
       async function fetchAllData() {
-        setStatus('loading', 'Loading Open-Meteo...');
+        statusText.textContent = 'Updating forecast...';
         errorBanner.style.display = 'none';
-
         const urls = [
           'https://marine-api.open-meteo.com/v1/marine?latitude=33.0462&longitude=-117.2922&hourly=swell_wave_height,swell_wave_period,wave_height,sea_level_height_msl,sea_surface_temperature&length_unit=imperial&temperature_unit=fahrenheit&timezone=America/Los_Angeles&forecast_days=7',
           'https://marine-api.open-meteo.com/v1/marine?latitude=32.8505&longitude=-117.2727&hourly=swell_wave_height,swell_wave_period,wave_height,sea_level_height_msl,sea_surface_temperature&length_unit=imperial&temperature_unit=fahrenheit&timezone=America/Los_Angeles&forecast_days=7',
           'https://api.open-meteo.com/v1/forecast?latitude=33.0462&longitude=-117.2922&hourly=wind_speed_10m,precipitation,temperature_2m,weather_code&wind_speed_unit=mph&precipitation_unit=inch&temperature_unit=fahrenheit&timezone=America/Los_Angeles&past_days=2&forecast_days=7',
           'https://api.open-meteo.com/v1/forecast?latitude=32.8505&longitude=-117.2727&hourly=wind_speed_10m,precipitation,temperature_2m,weather_code&wind_speed_unit=mph&precipitation_unit=inch&temperature_unit=fahrenheit&timezone=America/Los_Angeles&past_days=2&forecast_days=7'
         ];
-
         try {
           const resps = await Promise.all(urls.map(u => fetch(u)));
           for (const r of resps) if (!r.ok) throw new Error(`HTTP ${r.status}`);
           const [encM, ljM, encW, ljW] = await Promise.all(resps.map(r => r.json()));
           rawData = buildUnifiedDataset(encM, ljM, encW, ljW);
-          const now = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-          setStatus('ok', `Live • ${now}`);
+          const nowStr = new Date().toLocaleTimeString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+          statusText.textContent = `Updated ${nowStr} PT`;
           render();
         } catch (err) {
-          setStatus('error', 'Offline / API Error');
-          errorMessage.textContent = `Could not fetch Open-Meteo data: ${err.message}`;
+          statusText.textContent = 'Offline / API Error';
+          errorMessage.textContent = `Could not load Open-Meteo: ${err.message}`;
           errorBanner.style.display = 'flex';
         }
-      }
-
-      function setStatus(kind, text) {
-        statusDot.className = 'dot' + (kind === 'loading' ? ' loading' : kind === 'error' ? ' error' : '');
-        statusText.textContent = text;
       }
 
       function buildUnifiedDataset(encM, ljM, encW, ljW) {
@@ -929,28 +673,22 @@
               dateStr,
               dayIndex: daysMap.size,
               dayOfWeek: dt.getDay(),
-              label: dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }),
-              shortDay: dt.toLocaleDateString('en-US', { weekday: 'short' }),
-              shortDate: dt.toLocaleDateString('en-US', { month: 'numeric', day: 'numeric' }),
+              weekdayFull: dt.toLocaleDateString('en-US', { weekday: 'long' }),
+              monthDay: dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
               hours: []
             });
           }
-
           const ew = encWMap.get(iso) || { wind: 0, precip: 0, airTemp: 65, weatherCode: 0 };
           const lw = ljWMap.get(iso) || { wind: 0, precip: 0, airTemp: 65, weatherCode: 0, rain48h: 0 };
           daysMap.get(dateStr).hours.push({
-            iso,
-            hour,
+            iso, hour,
             enc: {
               wave: encM.hourly.wave_height[i] ?? 0,
               swell: encM.hourly.swell_wave_height[i] ?? 0,
               period: encM.hourly.swell_wave_period[i] ?? 0,
               tide: encM.hourly.sea_level_height_msl[i] ?? 0,
               waterTemp: encM.hourly.sea_surface_temperature[i] ?? 62,
-              wind: ew.wind,
-              precip: ew.precip,
-              airTemp: ew.airTemp,
-              weatherCode: ew.weatherCode
+              wind: ew.wind, precip: ew.precip, airTemp: ew.airTemp, weatherCode: ew.weatherCode
             },
             lj: {
               wave: ljM.hourly.wave_height[i] ?? 0,
@@ -958,83 +696,11 @@
               period: ljM.hourly.swell_wave_period[i] ?? 10,
               tide: ljM.hourly.sea_level_height_msl[i] ?? 0,
               waterTemp: ljM.hourly.sea_surface_temperature[i] ?? 62,
-              wind: lw.wind,
-              precip: lw.precip,
-              airTemp: lw.airTemp,
-              weatherCode: lw.weatherCode,
-              rain48h: lw.rain48h
+              wind: lw.wind, precip: lw.precip, airTemp: lw.airTemp, weatherCode: lw.weatherCode, rain48h: lw.rain48h
             }
           });
         });
-
         return Array.from(daysMap.values());
-      }
-
-      function isRainy(code, precip) {
-        return precip > 0.005 || (code >= 51 && code <= 67) || (code >= 80 && code <= 99);
-      }
-
-      function describeWeather(code, precip) {
-        if (isRainy(code, precip)) return '🌧️ Rain';
-        if (code === 45 || code === 48) return '🌫️ Fog';
-        if (code === 3) return '☁️ Overcast';
-        if (code === 1 || code === 2) return '⛅ Partly Cloudy';
-        return '☀️ Clear';
-      }
-
-      function getWetsuitTip(waterTempF) {
-        const suit = WETSUIT_RANGES[state.wetsuit] || WETSUIT_RANGES['3/2'];
-        const t = Math.round(waterTempF);
-        if (waterTempF < suit.minBarely) {
-          return { warn: true, text: `Water is ${t}°F — cold for your ${suit.label}; you may want a hood, booties, or thicker suit today.` };
-        }
-        if (waterTempF < suit.minComfy) {
-          return { warn: true, text: `Water is ${t}°F — slightly chilly for a ${suit.label}; consider a hood or booties if you go out.` };
-        }
-        return { warn: false, text: `Water ${t}°F — comfortable for your ${suit.label}.` };
-      }
-
-      function estimateVisibility(swell, period, wind, rain48h, tideTrend) {
-        if (rain48h >= 0.05 || swell >= 2.5 || wind >= 10) return 'Murky';
-        if (swell < 2.0 && wind < 8 && rain48h <= 0.001 && period < 13) {
-          return tideTrend.startsWith('Rising') ? 'Clear (Incoming Tide)' : 'Clear';
-        }
-        return 'Moderate';
-      }
-
-      function scoreSurfHour(h) {
-        const { wave, period, wind, weatherCode, precip } = h.enc;
-        const maxGoW = Number(state.surfMaxWave);
-        const maxGoWind = Number(state.surfMaxWind);
-        const rainy = isRainy(weatherCode, precip);
-        const baseGo = wave >= 1.0 && wave <= maxGoW && period >= 8 && period <= 13 && wind < maxGoWind;
-        const isGo = baseGo && !rainy;
-        const isFair = !isGo && wave >= 1.0 && wave <= maxGoW + 0.5 && wind < maxGoWind + 4;
-        let score = isGo ? 80 + Math.max(0, 10 - Math.abs(wave - 2.2) * 5) + Math.max(0, 10 - wind)
-                  : isFair ? 45 + Math.max(0, 10 - wind * 0.6) - (rainy ? 8 : 0)
-                  : Math.max(0, 20 - wind);
-        return { status: isGo ? 'go' : isFair ? 'fair' : 'skip', score };
-      }
-
-      function scoreSnorkelHour(h) {
-        const { swell, wind, rain48h } = h.lj;
-        const maxGoS = Number(state.snorkelMaxSwell);
-        const maxGoWind = Number(state.snorkelMaxWind);
-        const isGo = swell < maxGoS && wind < maxGoWind && rain48h <= 0.001;
-        const isFair = !isGo && swell < maxGoS + 0.5 && wind < maxGoWind + 2 && rain48h < 0.05;
-        let score = isGo ? 82 + Math.max(0, (maxGoS - swell) * 6) + Math.max(0, (maxGoWind - wind) * 1.2)
-                  : isFair ? 45 + Math.max(0, (maxGoS + 0.5 - swell) * 5)
-                  : Math.max(0, 20 - swell * 4);
-        return { status: isGo ? 'go' : isFair ? 'fair' : 'skip', score };
-      }
-
-      function getDayBlocks(day) {
-        const isWeekend = day.dayOfWeek === 0 || day.dayOfWeek === 6;
-        if (isWeekend) return [{ name: 'All Day', shortName: 'All Day', startHour: 6, endHour: 18 }];
-        const blocks = [];
-        if (state.workStart > 6) blocks.push({ name: 'Dawn Patrol', shortName: 'Dawn', startHour: 6, endHour: state.workStart - 1 });
-        if (state.workEnd < 19) blocks.push({ name: 'Afternoon', shortName: 'PM', startHour: state.workEnd, endHour: 18 });
-        return blocks;
       }
 
       function getPacificNow() {
@@ -1050,310 +716,174 @@
         };
       }
 
-      function evaluateBlock(day, block, spotType, ptNow) {
+      function isRainy(code, precip) {
+        return precip > 0.005 || (code >= 51 && code <= 67) || (code >= 80 && code <= 99);
+      }
+
+      function describeWind(mph) {
+        if (mph < 5) return 'glassy calm';
+        if (mph < 9) return 'light breeze';
+        if (mph < 14) return 'moderate wind';
+        return 'strong wind';
+      }
+
+      function describeWeather(code, precip) {
+        if (isRainy(code, precip)) return '🌧️ Rain';
+        if (code === 45 || code === 48) return '🌫️ Fog';
+        if (code === 3) return '☁️ Overcast';
+        if (code === 1 || code === 2) return '⛅ Partly Cloudy';
+        return '☀️ Clear';
+      }
+
+      function getWetsuitTip(waterTempF) {
+        const suit = WETSUIT_RANGES[state.wetsuit] || WETSUIT_RANGES['3/2'];
+        const t = Math.round(waterTempF);
+        if (waterTempF < suit.minBarely) {
+          return { warn: true, text: `Water is ${t}°F — cold for your ${suit.label}; consider a hood or booties.` };
+        }
+        if (waterTempF < suit.minComfy) {
+          return { warn: true, text: `Water is ${t}°F — slightly chilly for your ${suit.label}; consider a hood or booties.` };
+        }
+        return { warn: false, text: `Water is ${t}°F — your ${suit.label} is plenty.` };
+      }
+
+      function estimateVisibility(swell, period, wind, rain48h, tideTrend) {
+        if (rain48h >= 0.05 || swell >= 2.5 || wind >= 10) return '~10 ft (Murky)';
+        if (swell < 2.0 && wind < 8 && rain48h <= 0.001 && period < 13) {
+          return tideTrend.startsWith('Rising') ? '~28 ft (Clear)' : '~24 ft (Clear)';
+        }
+        return '~17 ft (Moderate)';
+      }
+
+      function scoreSurfHour(h) {
+        const { wave, period, wind, weatherCode, precip } = h.enc;
+        const maxGoW = Number(state.surfMaxWave);
+        const maxGoWind = Number(state.surfMaxWind);
+        const rainy = isRainy(weatherCode, precip);
+        const isGo = !rainy && wave >= 1.0 && wave <= maxGoW && period >= 8 && period <= 13 && wind < maxGoWind;
+        const isFair = !isGo && wave >= 1.0 && wave <= maxGoW + 0.5 && wind < maxGoWind + 4;
+        let score = isGo ? 82 + Math.max(0, 10 - Math.abs(wave - 2.2) * 5) + Math.max(0, 8 - wind * 0.8)
+                  : isFair ? 55 + Math.max(0, 15 - wind) - (rainy ? 8 : 0)
+                  : Math.max(10, 38 - wind * 1.5);
+        return { status: isGo ? 'go' : isFair ? 'fair' : 'skip', score: Math.min(99, Math.round(score)) };
+      }
+
+      function scoreSnorkelHour(h) {
+        const { swell, wind, rain48h } = h.lj;
+        const maxGoS = Number(state.snorkelMaxSwell);
+        const maxGoWind = Number(state.snorkelMaxWind);
+        const isGo = swell < maxGoS && wind < maxGoWind && rain48h <= 0.001;
+        const isFair = !isGo && swell < maxGoS + 0.5 && wind < maxGoWind + 2 && rain48h < 0.05;
+        let score = isGo ? 84 + Math.max(0, (maxGoS - swell) * 6) + Math.max(0, (maxGoWind - wind) * 1.2)
+                  : isFair ? 54 + Math.max(0, (maxGoS + 0.5 - swell) * 8)
+                  : Math.max(10, 35 - swell * 5);
+        return { status: isGo ? 'go' : isFair ? 'fair' : 'skip', score: Math.min(99, Math.round(score)) };
+      }
+
+      function isWorkHour(day, hour) {
+        const isWeekend = day.dayOfWeek === 0 || day.dayOfWeek === 6;
+        return !isWeekend && hour >= state.workStart && hour < state.workEnd;
+      }
+
+      function evaluateDay(day, ptNow) {
         const isToday = day.dateStr === ptNow.todayStr;
-        const isPast = isToday && ptNow.currentHour > block.endHour;
-        const effectiveStart = (isToday && !isPast && ptNow.currentHour > block.startHour)
-          ? ptNow.currentHour
-          : block.startHour;
-        const hours = day.hours.filter(h => h.hour >= effectiveStart && h.hour <= block.endHour);
-        if (!hours.length) return null;
+        const daylight = day.hours.filter(h => h.hour >= 6 && h.hour <= 18);
+        const availHours = daylight.filter(h => !isWorkHour(day, h.hour) && (!isToday || h.hour >= ptNow.currentHour));
+        const allOpenOrFuture = availHours.length ? availHours : daylight.filter(h => !isWorkHour(day, h.hour));
 
-        const scored = hours.map(h => ({
-          hourData: h,
-          ...(spotType === 'surf' ? scoreSurfHour(h) : scoreSnorkelHour(h))
-        }));
+        const pickBest = (list, scorer) => {
+          let best = null;
+          list.forEach(h => {
+            const res = scorer(h);
+            if (!best || res.score > best.score) best = { hourData: h, ...res };
+          });
+          return best;
+        };
 
-        const goHours = scored.filter(s => s.status === 'go');
-        const fairHours = scored.filter(s => s.status === 'fair');
-        const minNeeded = hours.length <= 2 ? 1 : 2;
-        const status = goHours.length >= minNeeded ? 'go'
-                     : (goHours.length + fairHours.length) >= minNeeded ? 'fair' : 'skip';
+        const bestSurf = pickBest(allOpenOrFuture, scoreSurfHour);
+        const bestSnorkel = pickBest(allOpenOrFuture, scoreSnorkelHour);
 
-        const rep = goHours.length ? goHours : fairHours.length ? fairHours : scored;
-        const avg = (arr, fn) => arr.reduce((s, x) => s + fn(x), 0) / arr.length;
+        // Check if a significantly better surf hour happened during work hours
+        const workHoursList = daylight.filter(h => isWorkHour(day, h.hour) && (!isToday || h.hour >= ptNow.currentHour));
+        const bestWorkSurf = pickBest(workHoursList, scoreSurfHour);
+        const workNote = (bestWorkSurf && bestSurf && bestWorkSurf.score >= bestSurf.score + 8 && availHours.length)
+          ? `Best waves are around ${formatHour(bestWorkSurf.hourData.hour)}, while you're at work — the pick above is your best window outside work hours.`
+          : '';
 
-        const firstTide = spotType === 'surf' ? hours[0].enc.tide : hours[0].lj.tide;
-        const lastTide = spotType === 'surf' ? hours[hours.length - 1].enc.tide : hours[hours.length - 1].lj.tide;
-        const tideDelta = lastTide - firstTide;
+        const waves = daylight.map(h => h.enc.wave);
+        const minWave = Math.min(...waves).toFixed(1);
+        const maxWave = Math.max(...waves).toFixed(1);
+
+        const tideDelta = daylight[daylight.length - 1].enc.tide - daylight[0].enc.tide;
         const tideTrend = tideDelta > 0.25 ? 'Rising ↑' : tideDelta < -0.25 ? 'Falling ↓' : 'Slack →';
 
-        const planAhead = day.dayIndex >= 2;
-        const rankScore = avg(rep, x => x.score) + (planAhead ? 4 : 0);
-        const timeRange = `${formatHour(effectiveStart)}–${formatHour(block.endHour + 1)}`;
-        let bestSub = '';
-        if (hours.length > 4 && goHours.length > 0 && goHours.length < hours.length) {
-          bestSub = `Peak ${formatHour(goHours[0].hourData.hour)}–${formatHour(goHours[goHours.length - 1].hourData.hour + 1)}`;
-        }
-
-        if (spotType === 'surf') {
-          const waterTemp = avg(rep, x => x.hourData.enc.waterTemp);
-          const airTemp = avg(rep, x => x.hourData.enc.airTemp);
-          const rainy = rep.some(x => isRainy(x.hourData.enc.weatherCode, x.hourData.enc.precip));
-          const sky = rainy ? '🌧️ Rain' : describeWeather(rep[0].hourData.enc.weatherCode, 0);
-          return {
-            day, block, timeRange, bestSub, status, rankScore, planAhead, isPast, tideTrend,
-            wave: avg(rep, x => x.hourData.enc.wave),
-            period: avg(rep, x => x.hourData.enc.period),
-            wind: avg(rep, x => x.hourData.enc.wind),
-            waterTemp, airTemp, sky, rainy,
-            wetsuitTip: getWetsuitTip(waterTemp)
-          };
-        }
-        const swell = avg(rep, x => x.hourData.lj.swell);
-        const period = avg(rep, x => x.hourData.lj.period);
-        const wind = avg(rep, x => x.hourData.lj.wind);
-        const rain48h = Math.max(...rep.map(x => x.hourData.lj.rain48h));
-        const waterTemp = avg(rep, x => x.hourData.lj.waterTemp);
-        const airTemp = avg(rep, x => x.hourData.lj.airTemp);
-        const sky = describeWeather(rep[0].hourData.lj.weatherCode, rep[0].hourData.lj.precip);
         return {
-          day, block, timeRange, bestSub, status, rankScore, planAhead, isPast, tideTrend,
-          swell, period, wind, rain48h, waterTemp, airTemp, sky,
-          visibility: estimateVisibility(swell, period, wind, rain48h, tideTrend)
+          day,
+          isToday,
+          hasUpcoming: availHours.length > 0,
+          minWave,
+          maxWave,
+          tideTrend,
+          bestSurf,
+          bestSnorkel,
+          workNote,
+          daylight
         };
       }
 
-      function computeAll() {
-        const ptNow = getPacificNow();
-        const surfWindows = [];
-        const snorkelWindows = [];
-        const daySummaries = rawData.map(day => {
-          const blocks = getDayBlocks(day);
-          const surfBlocks = blocks.map(b => evaluateBlock(day, b, 'surf', ptNow)).filter(Boolean);
-          const snorkelBlocks = blocks.map(b => evaluateBlock(day, b, 'snorkel', ptNow)).filter(Boolean);
-          surfWindows.push(...surfBlocks.filter(b => !b.isPast));
-          snorkelWindows.push(...snorkelBlocks.filter(b => !b.isPast));
-          return { day, surfBlocks, snorkelBlocks };
-        });
-
-        const rank = list => [...list].sort((a, b) => {
-          const w = { go: 3, fair: 2, skip: 1 };
-          return w[b.status] !== w[a.status] ? w[b.status] - w[a.status] : b.rankScore - a.rankScore;
-        });
-
-        return { topSurf: rank(surfWindows).slice(0, 3), topSnorkel: rank(snorkelWindows).slice(0, 3), daySummaries };
+      function pillText(status, score) {
+        const label = status === 'go' ? 'Great' : status === 'fair' ? 'Fair' : 'Skip';
+        return `<span class="pill pill-${status}">${label} · ${score}</span>`;
       }
 
-      function renderMatrix(daySummaries) {
-        const headers = daySummaries.map(({ day }) => {
-          const isAhead = day.dayIndex >= 2;
-          return `<th class="${isAhead ? 'ahead-col' : ''}">
-            <div>${day.dayIndex === 0 ? 'Today' : day.shortDay}</div>
-            <div style="font-weight:500; color:var(--ink-soft); font-size:0.7rem;">${day.shortDate}</div>
-          </th>`;
-        }).join('');
+      function renderHero(dayResults) {
+        const upcoming = dayResults.filter(d => d.hasUpcoming);
+        const pool = upcoming.length ? upcoming : dayResults;
 
-        const makeRow = (label, sub, getter, statFn) => {
-          const cells = daySummaries.map(ds => {
-            const blocks = getter(ds);
-            return `<td><div class="matrix-chips">
-              ${blocks.map(b => `
-                <a class="m-chip ${b.status}" href="#day-${ds.day.dateStr}" onclick="window.focusDay('${ds.day.dateStr}')">
-                  <span class="m-chip-label">${b.block.shortName}</span>
-                  <span class="m-chip-stat">${statFn(b)}</span>
-                </a>
-              `).join('')}
-            </div></td>`;
-          }).join('');
-          return `<tr>
-            <td class="matrix-spot-col">${label}<span class="matrix-spot-sub">${sub}</span></td>
-            ${cells}
-          </tr>`;
-        };
+        const bestSurfDay = [...pool].sort((a, b) => b.bestSurf.score - a.bestSurf.score)[0];
+        const bestSnorkelDay = [...pool].sort((a, b) => b.bestSnorkel.score - a.bestSnorkel.score)[0];
+        const surf = bestSurfDay.bestSurf;
+        const snorkel = bestSnorkelDay.bestSnorkel;
+        const tip = getWetsuitTip(surf.hourData.enc.waterTemp);
 
-        glanceMatrix.innerHTML = `
-          <table class="matrix-table">
-            <thead><tr><th class="matrix-spot-col">Spot / Window</th>${headers}</tr></thead>
-            <tbody>
-              ${makeRow('🏄 Encinitas Surf', 'Moonlight • Cardiff', ds => ds.surfBlocks, b => `${b.wave.toFixed(1)}ft`)}
-              ${makeRow('🤿 La Jolla Snorkel', 'Cove • Shores', ds => ds.snorkelBlocks, b => `${b.swell.toFixed(1)}ft`)}
-            </tbody>
-          </table>
+        heroCard.innerHTML = `
+          <div class="hero-kicker">ENCINITAS &amp; LA JOLLA • THIS WEEK IN THE WATER</div>
+
+          <div class="hero-row-label">
+            <span>BEST SURF • BEGINNER-FRIENDLY</span>
+            ${pillText(surf.status, surf.score)}
+          </div>
+          <div class="hero-pick-title">${bestSurfDay.day.weekdayFull}: Moonlight / Cardiff around ${formatHour(surf.hourData.hour)}</div>
+          <div class="hero-pick-sub">${surf.hourData.enc.wave.toFixed(1)} ft faces · ${Math.round(surf.hourData.enc.period)}s period · ${describeWind(surf.hourData.enc.wind)}</div>
+
+          <hr class="hero-divider" />
+
+          <div class="hero-row-label">
+            <span>BEST SNORKEL</span>
+            ${pillText(snorkel.status, snorkel.score)}
+          </div>
+          <div class="hero-pick-title">${bestSnorkelDay.day.weekdayFull}: La Jolla Cove around ${formatHour(snorkel.hourData.hour)}</div>
+          <div class="hero-pick-sub">Est. visibility ${estimateVisibility(snorkel.hourData.lj.swell, snorkel.hourData.lj.period, snorkel.hourData.lj.wind, snorkel.hourData.lj.rain48h, bestSnorkelDay.tideTrend)} · ${snorkel.hourData.lj.swell.toFixed(1)} ft swell · ${describeWind(snorkel.hourData.lj.wind)}</div>
+
+          <div class="wetsuit-pill ${tip.warn ? 'warn' : ''}">${tip.text}</div>
+
+          <svg class="hero-waves" viewBox="0 0 1200 40" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0,18 Q180,4 360,18 T720,18 T1080,18 T1200,14 L1200,40 L0,40 Z" fill="rgba(157,192,203,0.16)" />
+            <path d="M0,26 Q200,12 420,24 T840,22 T1200,26 L1200,40 L0,40 Z" fill="rgba(157,192,203,0.22)" />
+          </svg>
         `;
       }
 
-      function renderBestWindows(topSurf, topSnorkel) {
-        const renderTicket = (item, i, type) => {
-          const verdict = type === 'surf'
-            ? `${item.wave.toFixed(1)} ft @ ${Math.round(item.period)}s • ${Math.round(item.wind)} mph • ${item.sky} ${Math.round(item.airTemp)}°F (H₂O ${Math.round(item.waterTemp)}°F)`
-            : `${item.swell.toFixed(1)} ft swell • ${Math.round(item.wind)} mph • Vis: ${item.visibility} • ${item.sky} ${Math.round(item.airTemp)}°F`;
-          return `
-            <div class="ticket ${item.planAhead ? 'ahead' : ''}" onclick="window.focusDay('${item.day.dateStr}')">
-              <div class="ticket-rank">${i + 1}</div>
-              <div>
-                <div class="ticket-title">
-                  <span>${item.day.label} • ${item.block.name} (${item.timeRange})</span>
-                  ${item.planAhead ? `<span class="ahead-tag">Day ${item.day.dayIndex + 1}</span>` : ''}
-                </div>
-                <div class="ticket-verdict">${verdict}${item.bestSub ? ` • <strong>${item.bestSub}</strong>` : ''}</div>
-              </div>
-              <span class="stamp stamp-${item.status}">${item.status.toUpperCase()}</span>
-            </div>
-          `;
-        };
-
-        bestWindowsWrap.innerHTML = `
-          <div class="ticket-col">
-            <div class="ticket-col-title"><span>🏄 Encinitas Surf</span><span style="font-size:0.74rem; color:var(--ink-soft); font-weight:600;">Moonlight / Beacon's</span></div>
-            ${topSurf.map((x, i) => renderTicket(x, i, 'surf')).join('')}
-          </div>
-          <div class="ticket-col">
-            <div class="ticket-col-title"><span>🤿 La Jolla Snorkel</span><span style="font-size:0.74rem; color:var(--ink-soft); font-weight:600;">Cove / Shores</span></div>
-            ${topSnorkel.map((x, i) => renderTicket(x, i, 'snorkel')).join('')}
-          </div>
-        `;
-      }
-
-      function buildDayChartSVG(day) {
-        const daylight = day.hours.filter(h => h.hour >= 6 && h.hour <= 18);
-        const w = 320, h = 50;
-        const tides = daylight.map(x => x.enc.tide);
-        const minT = Math.min(...tides), maxT = Math.max(...tides), spanT = maxT - minT || 1;
-        const maxW = Math.max(4, ...daylight.map(x => x.enc.wave));
-        const isWeekend = day.dayOfWeek === 0 || day.dayOfWeek === 6;
-
-        let workRect = '';
-        if (!isWeekend) {
-          const x1 = ((state.workStart - 6) / 13) * w;
-          const x2 = ((state.workEnd - 6) / 13) * w;
-          workRect = `<rect x="${x1.toFixed(1)}" y="0" width="${Math.max(0, x2 - x1).toFixed(1)}" height="${h}" fill="rgba(18, 38, 52, 0.1)" />`;
-        }
-
-        const bars = daylight.map((pt, idx) => {
-          const x = (idx / daylight.length) * w;
-          const bh = Math.max(3, (pt.enc.wave / maxW) * (h - 10));
-          return `<rect x="${x.toFixed(1)}" y="${(h - bh).toFixed(1)}" width="${(w / daylight.length - 3).toFixed(1)}" height="${bh.toFixed(1)}" rx="2" fill="rgba(20, 83, 116, 0.22)" />`;
-        }).join('');
-
-        const pts = daylight.map((pt, idx) => {
-          const x = (idx / (daylight.length - 1)) * w;
-          const y = h - 7 - ((pt.enc.tide - minT) / spanT) * (h - 15);
-          return `${x.toFixed(1)},${y.toFixed(1)}`;
-        }).join(' ');
-
-        return `
-          <div class="chart-box">
-            <div class="chart-legend">
-              <span>6 AM – 7 PM Wave &amp; Tide ${!isWeekend ? '(Shaded = Work)' : ''}</span>
-              <span class="mono">${minT.toFixed(1)}–${maxT.toFixed(1)} ft</span>
-            </div>
-            <svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" preserveAspectRatio="none">
-              ${workRect}
-              ${bars}
-              <polyline fill="none" stroke="#167c55" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="${pts}" />
-            </svg>
-          </div>
-        `;
-      }
-
-      function renderDaysGrid(daySummaries) {
-        const showSurf = state.spotFilter === 'both' || state.spotFilter === 'surf';
-        const showSnorkel = state.spotFilter === 'both' || state.spotFilter === 'snorkel';
-
-        daysGrid.innerHTML = daySummaries.map(({ day, surfBlocks, snorkelBlocks }) => {
-          const isWeekend = day.dayOfWeek === 0 || day.dayOfWeek === 6;
-          const pill = day.dayIndex === 0 ? 'Today' : isWeekend ? 'Weekend' : day.dayIndex >= 2 ? `Day ${day.dayIndex + 1} • Ahead` : `Day ${day.dayIndex + 1}`;
-          const daylight = day.hours.filter(h => h.hour >= 6 && h.hour <= 18);
-
-          const surfHTML = showSurf ? `
-            <div class="spot-group-label">🏄 Encinitas Surf</div>
-            ${surfBlocks.map(b => `
-              <div class="block-card ${b.status}" style="${b.isPast ? 'opacity:0.62;' : ''}">
-                <div class="block-head">
-                  <div><span class="block-title">${b.block.name}</span><span class="block-hours">${b.timeRange}${b.isPast ? ' (Passed)' : ''}</span></div>
-                  <span class="stamp stamp-${b.status}">${b.status}</span>
-                </div>
-                <div class="block-stats">
-                  <span>Wave <strong>${b.wave.toFixed(1)} ft</strong></span>
-                  <span>Period <strong>${Math.round(b.period)}s</strong></span>
-                  <span>Wind <strong>${Math.round(b.wind)} mph</strong></span>
-                  <span>Tide <strong>${b.tideTrend}</strong></span>
-                  <span>Air <strong>${Math.round(b.airTemp)}°F</strong> ${b.sky}</span>
-                  <span>Water <strong>${Math.round(b.waterTemp)}°F</strong></span>
-                </div>
-                ${b.wetsuitTip.warn || b.rainy ? `<div class="tip-line warn">${b.rainy ? '🌧️ Rain expected during this window (watch for runoff). ' : ''}${b.wetsuitTip.warn ? b.wetsuitTip.text : ''}</div>` : ''}
-              </div>
-            `).join('')}
-          ` : '';
-
-          const snorkelHTML = showSnorkel ? `
-            <div class="spot-group-label">🤿 La Jolla Snorkel</div>
-            ${snorkelBlocks.map(b => `
-              <div class="block-card ${b.status}" style="${b.isPast ? 'opacity:0.62;' : ''}">
-                <div class="block-head">
-                  <div><span class="block-title">${b.block.name}</span><span class="block-hours">${b.timeRange}${b.isPast ? ' (Passed)' : ''}</span></div>
-                  <span class="stamp stamp-${b.status}">${b.status}</span>
-                </div>
-                <div class="block-stats">
-                  <span>Swell <strong>${b.swell.toFixed(1)} ft</strong></span>
-                  <span>48h Rain <strong>${b.rain48h.toFixed(2)} in</strong></span>
-                  <span>Wind <strong>${Math.round(b.wind)} mph</strong></span>
-                  <span>Tide <strong>${b.tideTrend}</strong></span>
-                  <span>Est. Vis <strong>${b.visibility}</strong></span>
-                  <span>Water <strong>${Math.round(b.waterTemp)}°F</strong></span>
-                </div>
-              </div>
-            `).join('')}
-          ` : '';
-
-          const hourlyRows = daylight.map(h => {
-            const sf = scoreSurfHour(h).status.toUpperCase();
-            const sn = scoreSnorkelHour(h).status.toUpperCase();
-            return `<tr>
-              <td>${formatHour(h.hour)}</td>
-              <td>${h.enc.wave.toFixed(1)}ft/${Math.round(h.enc.period)}s</td>
-              <td>${Math.round(h.enc.wind)}m</td>
-              <td>${Math.round(h.enc.airTemp)}°/${Math.round(h.enc.waterTemp)}°</td>
-              <td>${sf}</td>
-              <td>${h.lj.swell.toFixed(1)}ft</td>
-              <td>${sn}</td>
-            </tr>`;
-          }).join('');
-
-          return `
-            <article class="day-log" id="day-${day.dateStr}">
-              <div class="day-log-head">
-                <div class="day-log-title">${day.label}</div>
-                <span class="day-pill">${pill}</span>
-              </div>
-              ${buildDayChartSVG(day)}
-              ${surfHTML}
-              ${snorkelHTML}
-              <button class="hourly-toggle" onclick="this.nextElementSibling.classList.toggle('open'); this.textContent = this.nextElementSibling.classList.contains('open') ? 'Hide hourly breakdown' : 'Show hourly breakdown';">Show hourly breakdown</button>
-              <table class="hourly-table">
-                <thead><tr><th>Hr</th><th>Surf</th><th>Wnd</th><th>Air/H2O</th><th>Call</th><th>Snkl</th><th>Call</th></tr></thead>
-                <tbody>${hourlyRows}</tbody>
-              </table>
-            </article>
-          `;
-        }).join('');
-      }
-
-      window.focusDay = (dateStr) => {
-        const el = document.getElementById(`day-${dateStr}`);
-        if (!el) return;
-        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        el.classList.add('highlight-flash');
-        setTimeout(() => el.classList.remove('highlight-flash'), 1200);
-      };
-
-      function renderCurrentConditions() {
+      function renderRightNow(ptNow) {
         const today = rawData?.[0];
         if (!today) return;
-        const { currentHour } = getPacificNow();
         const pt = today.hours.reduce((best, h) =>
-          Math.abs(h.hour - currentHour) < Math.abs(best.hour - currentHour) ? h : best
+          Math.abs(h.hour - ptNow.currentHour) < Math.abs(best.hour - ptNow.currentHour) ? h : best
         , today.hours[0]);
         if (!pt) return;
 
-        const surfCall = scoreSurfHour(pt).status;
-        const snorkelCall = scoreSnorkelHour(pt).status;
-        const sky = describeWeather(pt.enc.weatherCode, pt.enc.precip);
-
         const tides = today.hours.map(h => h.enc.tide);
-        const minT = Math.min(...tides);
-        const maxT = Math.max(...tides);
+        const minT = Math.min(...tides), maxT = Math.max(...tides);
         const spanT = (maxT - minT) > 0.1 ? (maxT - minT) : 1;
         const tidePos = (pt.enc.tide - minT) / spanT;
         const tideLevel = tidePos >= 0.70 ? 'High Tide' : tidePos <= 0.30 ? 'Low Tide' : 'Mid Tide';
@@ -1362,73 +892,106 @@
           ? today.hours[ptIdx + 1].enc.tide - pt.enc.tide
           : ptIdx > 0 ? pt.enc.tide - today.hours[ptIdx - 1].enc.tide : 0;
         const tideDir = delta > 0.12 ? 'Rising ↑' : delta < -0.12 ? 'Falling ↓' : 'Slack →';
+        const sky = describeWeather(pt.enc.weatherCode, pt.enc.precip);
 
-        document.getElementById('currentConditionsWrap').innerHTML = `
-          <div style="background:var(--paper); border:var(--border); border-radius:var(--radius); padding:13px 16px; box-shadow:var(--shadow-soft);">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:9px; flex-wrap:wrap; gap:8px;">
-              <span class="mono" style="font-size:0.72rem; font-weight:700; color:var(--ocean);">RIGHT NOW (${formatHour(pt.hour).toUpperCase()}) • ${sky} ${Math.round(pt.enc.airTemp)}°F</span>
-              <span class="mono" style="font-size:0.74rem; font-weight:700; color:var(--ink-soft);">🌊 ${tideLevel} (${pt.enc.tide.toFixed(1)} ft) • ${tideDir} &nbsp;•&nbsp; <strong style="color:var(--ink);">H₂O ${Math.round(pt.enc.waterTemp)}°F</strong></span>
+        rightNowWrap.innerHTML = `
+          <div class="now-card">
+            <div class="now-left">
+              <strong>Right Now (${formatHourShort(pt.hour).toUpperCase()})</strong> · ${sky} ${Math.round(pt.enc.airTemp)}°F · H₂O ${Math.round(pt.enc.waterTemp)}°F · <strong>${tideLevel}</strong> (${pt.enc.tide.toFixed(1)} ft, ${tideDir})
             </div>
-            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:10px;">
-              <div style="background:var(--sand); border-radius:10px; padding:9px 12px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                <div>
-                  <div style="font-weight:700; font-size:0.84rem;">🏄 Encinitas Surf</div>
-                  <div class="mono" style="font-size:0.74rem; color:var(--ink-soft);">${pt.enc.wave.toFixed(1)} ft @ ${Math.round(pt.enc.period)}s • ${Math.round(pt.enc.wind)} mph wind</div>
-                </div>
-                <span class="stamp stamp-${surfCall}">${surfCall.toUpperCase()}</span>
-              </div>
-              <div style="background:var(--sand); border-radius:10px; padding:9px 12px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                <div>
-                  <div style="font-weight:700; font-size:0.84rem;">🤿 La Jolla Snorkel</div>
-                  <div class="mono" style="font-size:0.74rem; color:var(--ink-soft);">${pt.lj.swell.toFixed(1)} ft swell • ${Math.round(pt.lj.wind)} mph • 48h rain ${pt.lj.rain48h.toFixed(2)} in</div>
-                </div>
-                <span class="stamp stamp-${snorkelCall}">${snorkelCall.toUpperCase()}</span>
-              </div>
+            <div class="now-pills">
+              <span>🏄 ${pt.enc.wave.toFixed(1)}ft @ ${Math.round(pt.enc.period)}s</span>
+              <span>🤿 ${pt.lj.swell.toFixed(1)}ft swell</span>
+              <span>💨 ${Math.round(pt.enc.wind)}mph</span>
             </div>
           </div>
         `;
       }
 
-      function renderSuggestedBest(topSurf, topSnorkel) {
-        const bestSurf = topSurf[0];
-        const bestSnorkel = topSnorkel[0];
-        const candidates = [
-          bestSurf ? { ...bestSurf, kind: 'surf' } : null,
-          bestSnorkel ? { ...bestSnorkel, kind: 'snorkel' } : null
-        ].filter(Boolean);
-        if (!candidates.length) return;
-        const w = { go: 3, fair: 2, skip: 1 };
-        candidates.sort((a, b) => w[b.status] !== w[a.status] ? w[b.status] - w[a.status] : b.rankScore - a.rankScore);
-        const pick = candidates[0];
-        const isGo = pick.status === 'go';
-        const bg = isGo ? 'var(--kelp-bg)' : pick.status === 'fair' ? 'var(--amber-bg)' : 'var(--paper)';
-        const border = isGo ? 'var(--kelp)' : 'var(--ink)';
-        const action = pick.kind === 'surf' ? '🏄 BEST TIME TO SURF' : '🤿 BEST TIME TO SNORKEL';
-        const win = pick.bestSub ? `${pick.block.name} (${pick.bestSub})` : `${pick.block.name} (${pick.timeRange})`;
-        const detail = pick.kind === 'surf'
-          ? `Encinitas: ${pick.wave.toFixed(1)} ft @ ${Math.round(pick.period)}s • ${Math.round(pick.wind)} mph wind • ${pick.tideTrend} • ${pick.sky} ${Math.round(pick.airTemp)}°F (H₂O ${Math.round(pick.waterTemp)}°F)`
-          : `La Jolla: ${pick.swell.toFixed(1)} ft swell • ${Math.round(pick.wind)} mph wind • Vis: ${pick.visibility} • ${pick.tideTrend}`;
+      function renderDays(dayResults) {
+        daysList.innerHTML = dayResults.map(d => {
+          const surf = d.bestSurf;
+          const snk = d.bestSnorkel;
+          const surfTitle = d.isToday && !d.hasUpcoming
+            ? `Moonlight Beach · ${formatHour(surf.hourData.hour)} (Passed)`
+            : `Moonlight Beach · ${formatHour(surf.hourData.hour)}`;
+          const snkTitle = d.isToday && !d.hasUpcoming
+            ? `La Jolla Cove · ${formatHour(snk.hourData.hour)} (Passed)`
+            : `La Jolla Cove · ${formatHour(snk.hourData.hour)}`;
 
-        document.getElementById('suggestedBestWrap').innerHTML = `
-          <div onclick="window.focusDay('${pick.day.dateStr}')" style="background:${bg}; border:2px solid ${border}; border-radius:var(--radius); padding:15px 18px; box-shadow:var(--shadow-hard); cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap;">
-            <div>
-              <div class="mono" style="font-size:0.7rem; font-weight:700; letter-spacing:0.06em; color:${isGo ? '#0c4d34' : 'var(--ink-soft)'}; margin-bottom:3px;">SUGGESTED NEXT SESSION • ${action}</div>
-              <div class="display" style="font-size:1.25rem; font-weight:800;">${pick.day.label} — ${win}</div>
-              <div style="font-size:0.84rem; color:var(--ink-soft); margin-top:2px;">${detail}</div>
-            </div>
-            <span class="stamp stamp-${pick.status}">${pick.status.toUpperCase()}</span>
-          </div>
-        `;
+          const bars = d.daylight.map(h => {
+            const cls = isWorkHour(d.day, h.hour) ? 'work' : scoreSurfHour(h).status;
+            return `<div class="hour-bar ${cls}" title="${formatHour(h.hour)}: ${h.enc.wave.toFixed(1)}ft"></div>`;
+          }).join('');
+
+          const rows = d.daylight.map(h => {
+            const sf = scoreSurfHour(h).status.toUpperCase();
+            const sn = scoreSnorkelHour(h).status.toUpperCase();
+            return `<tr>
+              <td>${formatHourShort(h.hour)}</td>
+              <td>${h.enc.wave.toFixed(1)}ft / ${Math.round(h.enc.period)}s</td>
+              <td>${Math.round(h.enc.wind)} mph</td>
+              <td>${h.enc.tide.toFixed(1)} ft</td>
+              <td>${sf}</td>
+              <td>${h.lj.swell.toFixed(1)}ft</td>
+              <td>${sn}</td>
+            </tr>`;
+          }).join('');
+
+          return `
+            <article class="day-card ${d.isToday ? 'today' : ''}">
+              <div class="day-top">
+                <div>
+                  <span class="day-name">${d.isToday ? 'Today' : d.day.weekdayFull}</span>
+                  <span class="day-date">${d.day.monthDay}</span>
+                </div>
+                <span class="wave-range-pill">Waves ${d.minWave}–${d.maxWave} ft</span>
+              </div>
+
+              <div class="spot-line">
+                <div class="spot-tag">SURF</div>
+                <div>
+                  <div class="spot-headline">
+                    <span>${surfTitle}</span>
+                    ${pillText(surf.status, surf.score)}
+                  </div>
+                  <div class="spot-detail">${surf.hourData.enc.wave.toFixed(1)} ft faces · ${Math.round(surf.hourData.enc.period)}s period · ${describeWind(surf.hourData.enc.wind)} · ${describeWeather(surf.hourData.enc.weatherCode, surf.hourData.enc.precip)} ${Math.round(surf.hourData.enc.airTemp)}°F</div>
+                </div>
+              </div>
+
+              <div class="spot-line">
+                <div class="spot-tag">SNORKEL</div>
+                <div>
+                  <div class="spot-headline">
+                    <span>${snkTitle}</span>
+                    ${pillText(snk.status, snk.score)}
+                  </div>
+                  <div class="spot-detail">Est. visibility ${estimateVisibility(snk.hourData.lj.swell, snk.hourData.lj.period, snk.hourData.lj.wind, snk.hourData.lj.rain48h, d.tideTrend)} · ${snk.hourData.lj.swell.toFixed(1)} ft swell · ${describeWind(snk.hourData.lj.wind)}</div>
+                </div>
+              </div>
+
+              ${d.workNote ? `<div class="work-note">${d.workNote}</div>` : ''}
+
+              <button class="details-toggle" onclick="const dr = this.nextElementSibling; dr.classList.toggle('open'); this.textContent = dr.classList.contains('open') ? 'Hide details ▲' : 'Tides, wind & waves by hour ▾';">Tides, wind &amp; waves by hour ▾</button>
+              <div class="details-drawer">
+                <div class="hour-strip" title="6 AM – 7 PM (Coral = Work Hours)">${bars}</div>
+                <table class="hour-table">
+                  <thead><tr><th>Hr</th><th>Surf</th><th>Wind</th><th>Tide</th><th>Surf</th><th>Swell</th><th>Snkl</th></tr></thead>
+                  <tbody>${rows}</tbody>
+                </table>
+              </div>
+            </article>
+          `;
+        }).join('');
       }
 
       function render() {
         if (!rawData) return;
-        const { topSurf, topSnorkel, daySummaries } = computeAll();
-        renderCurrentConditions();
-        renderSuggestedBest(topSurf, topSnorkel);
-        renderMatrix(daySummaries);
-        renderBestWindows(topSurf, topSnorkel);
-        renderDaysGrid(daySummaries);
+        const ptNow = getPacificNow();
+        const dayResults = rawData.map(day => evaluateDay(day, ptNow));
+        renderHero(dayResults);
+        renderRightNow(ptNow);
+        renderDays(dayResults);
       }
 
       function showToast(msg) {
@@ -1437,9 +1000,73 @@
         setTimeout(() => toast.classList.remove('show'), 2200);
       }
 
-      // Events
-      document.getElementById('toggleSlidersBtn').addEventListener('click', () => {
-        thresholdsDrawer.style.display = thresholdsDrawer.style.display === 'none' ? 'block' : 'none';
+      function playWaveCrash() {
+        const canvas = document.getElementById('waveOverlay');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = window.innerWidth * dpr;
+        canvas.height = window.innerHeight * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const drops = [
+          [0.14, 0.28, 6, 0.08], [0.28, 0.42, 8.5, 0.12], [0.45, 0.22, 5, 0.07],
+          [0.62, 0.36, 9, 0.14], [0.79, 0.26, 6.5, 0.09], [0.88, 0.48, 7.5, 0.11],
+          [0.21, 0.62, 7, 0.10], [0.38, 0.54, 5.5, 0.08], [0.55, 0.68, 8.5, 0.13],
+          [0.73, 0.58, 6, 0.09], [0.11, 0.78, 7.5, 0.10], [0.48, 0.82, 6.5, 0.09]
+        ];
+        const start = performance.now();
+        const duration = 1200;
+
+        function frame(now) {
+          const p = Math.min(1, (now - start) / duration);
+          const w = window.innerWidth, h = window.innerHeight;
+          ctx.clearRect(0, 0, w, h);
+
+          if (p < 0.65) {
+            const wt = p / 0.65;
+            const crestY = wt < 0.5 ? h - (wt * 2) * (h * 0.72) : (h * 0.28) + ((wt - 0.5) * 2) * (h * 0.82);
+            const alpha = Math.max(0, Math.min(0.7, 1 - wt));
+            ctx.beginPath();
+            ctx.moveTo(0, h);
+            ctx.lineTo(0, crestY + 35);
+            ctx.bezierCurveTo(w * 0.25, crestY - 65, w * 0.60, crestY + 50, w, crestY - 20);
+            ctx.lineTo(w, h);
+            ctx.closePath();
+            ctx.fillStyle = `rgba(27, 75, 92, ${alpha * 0.7})`;
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(0, crestY + 35);
+            ctx.bezierCurveTo(w * 0.25, crestY - 65, w * 0.60, crestY + 50, w, crestY - 20);
+            ctx.strokeStyle = `rgba(243, 247, 248, ${alpha})`;
+            ctx.lineWidth = 10;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+          }
+
+          if (p > 0.22) {
+            const dt = Math.min(1, (p - 0.22) / 0.78);
+            const da = Math.max(0, 1 - dt * dt) * 0.85;
+            drops.forEach(([xf, yf, r, spd]) => {
+              const cx = xf * w, cy = yf * h + dt * spd * h;
+              ctx.beginPath();
+              ctx.arc(cx, cy, r, 0, Math.PI * 2);
+              ctx.fillStyle = `rgba(157, 192, 203, ${da * 0.24})`;
+              ctx.fill();
+              ctx.lineWidth = 1.8;
+              ctx.strokeStyle = `rgba(255, 255, 255, ${da * 0.7})`;
+              ctx.stroke();
+            });
+          }
+          if (p < 1) requestAnimationFrame(frame);
+          else ctx.clearRect(0, 0, w, h);
+        }
+        requestAnimationFrame(frame);
+      }
+
+      document.getElementById('toggleSettingsBtn').addEventListener('click', () => {
+        settingsPanel.classList.toggle('open');
       });
 
       workStartSelect.addEventListener('change', () => {
@@ -1471,97 +1098,11 @@
         });
       });
 
-      document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.spotFilter = btn.dataset.spot;
-          savePrefs(); syncControlInputs(); render();
-        });
-      });
-
       document.getElementById('resetControlsBtn').addEventListener('click', () => {
         state = { ...DEFAULTS };
         savePrefs(); syncControlInputs(); render();
         showToast('Reset to defaults');
       });
-
-      function playWaveCrash() {
-        const canvas = document.getElementById('waveOverlay');
-        if (!canvas) return;
-        const ctx = canvas.getContext('2d');
-        const dpr = window.devicePixelRatio || 1;
-        canvas.width = window.innerWidth * dpr;
-        canvas.height = window.innerHeight * dpr;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-        const drops = [
-          [0.14, 0.28, 6, 0.08], [0.28, 0.42, 8.5, 0.12], [0.45, 0.22, 5, 0.07],
-          [0.62, 0.36, 9, 0.14], [0.79, 0.26, 6.5, 0.09], [0.88, 0.48, 7.5, 0.11],
-          [0.21, 0.62, 7, 0.10], [0.38, 0.54, 5.5, 0.08], [0.55, 0.68, 8.5, 0.13],
-          [0.73, 0.58, 6, 0.09], [0.11, 0.78, 7.5, 0.10], [0.48, 0.82, 6.5, 0.09],
-          [0.68, 0.76, 8, 0.11], [0.85, 0.72, 5, 0.07]
-        ];
-
-        const start = performance.now();
-        const duration = 1250;
-
-        function frame(now) {
-          const p = Math.min(1, (now - start) / duration);
-          const w = window.innerWidth;
-          const h = window.innerHeight;
-          ctx.clearRect(0, 0, w, h);
-
-          if (p < 0.65) {
-            const wt = p / 0.65;
-            const crestY = wt < 0.5
-              ? h - (wt * 2) * (h * 0.72)
-              : (h * 0.28) + ((wt - 0.5) * 2) * (h * 0.82);
-            const alpha = Math.max(0, Math.min(0.72, 1 - wt));
-
-            ctx.beginPath();
-            ctx.moveTo(0, h);
-            ctx.lineTo(0, crestY + 35);
-            ctx.bezierCurveTo(w * 0.25, crestY - 65, w * 0.60, crestY + 50, w, crestY - 20);
-            ctx.lineTo(w, h);
-            ctx.closePath();
-            ctx.fillStyle = `rgba(20, 83, 116, ${alpha * 0.62})`;
-            ctx.fill();
-
-            ctx.beginPath();
-            ctx.moveTo(0, crestY + 35);
-            ctx.bezierCurveTo(w * 0.25, crestY - 65, w * 0.60, crestY + 50, w, crestY - 20);
-            ctx.strokeStyle = `rgba(255, 253, 248, ${alpha})`;
-            ctx.lineWidth = 12;
-            ctx.lineCap = 'round';
-            ctx.stroke();
-          }
-
-          if (p > 0.22) {
-            const dt = Math.min(1, (p - 0.22) / 0.78);
-            const da = Math.max(0, 1 - dt * dt) * 0.85;
-            drops.forEach(([xf, yf, r, spd]) => {
-              const cx = xf * w;
-              const cy = yf * h + dt * spd * h;
-              ctx.beginPath();
-              ctx.arc(cx, cy, r, 0, Math.PI * 2);
-              ctx.fillStyle = `rgba(20, 83, 116, ${da * 0.26})`;
-              ctx.fill();
-              ctx.lineWidth = 2;
-              ctx.strokeStyle = `rgba(255, 255, 255, ${da * 0.75})`;
-              ctx.stroke();
-
-              ctx.beginPath();
-              ctx.arc(cx - r * 0.3, cy - r * 0.3, r * 0.28, 0, Math.PI * 2);
-              ctx.fillStyle = `rgba(255, 255, 255, ${da * 0.9})`;
-              ctx.fill();
-            });
-          }
-
-          if (p < 1) requestAnimationFrame(frame);
-          else ctx.clearRect(0, 0, w, h);
-        }
-
-        requestAnimationFrame(frame);
-      }
 
       document.getElementById('refreshBtn').addEventListener('click', () => {
         playWaveCrash();
@@ -1571,21 +1112,18 @@
 
       document.getElementById('copySummaryBtn').addEventListener('click', async () => {
         if (!rawData) return;
-        const { topSurf, topSnorkel } = computeAll();
-        const lines = [
-          'SeaConditions 7-Day Lookahead',
-          '',
-          'Top Encinitas Surf:',
-          ...topSurf.map((s, i) => `${i + 1}. [${s.status.toUpperCase()}] ${s.day.label} ${s.block.name} (${s.timeRange}) - ${s.wave.toFixed(1)}ft @ ${Math.round(s.period)}s, ${Math.round(s.wind)}mph, ${s.tideTrend}`),
-          '',
-          'Top La Jolla Snorkel:',
-          ...topSnorkel.map((s, i) => `${i + 1}. [${s.status.toUpperCase()}] ${s.day.label} ${s.block.name} (${s.timeRange}) - ${s.swell.toFixed(1)}ft swell, ${Math.round(s.wind)}mph, 48h rain ${s.rain48h.toFixed(2)}in`)
-        ];
+        const ptNow = getPacificNow();
+        const days = rawData.map(d => evaluateDay(d, ptNow));
+        const upcoming = days.filter(d => d.hasUpcoming);
+        const pool = upcoming.length ? upcoming : days;
+        const s = [...pool].sort((a, b) => b.bestSurf.score - a.bestSurf.score)[0];
+        const sn = [...pool].sort((a, b) => b.bestSnorkel.score - a.bestSnorkel.score)[0];
+        const text = `🌊 SeaConditions Lookahead\n🏄 Best Surf: ${s.day.weekdayFull} ${formatHour(s.bestSurf.hourData.hour)} (${s.bestSurf.hourData.enc.wave.toFixed(1)}ft @ ${Math.round(s.bestSurf.hourData.enc.period)}s)\n🤿 Best Snorkel: ${sn.day.weekdayFull} ${formatHour(sn.bestSnorkel.hourData.hour)} (${sn.bestSnorkel.hourData.lj.swell.toFixed(1)}ft swell)`;
         try {
-          await navigator.clipboard.writeText(lines.join('\n'));
-          showToast('Copied text summary!');
+          await navigator.clipboard.writeText(text);
+          showToast('Copied summary!');
         } catch {
-          showToast('Clipboard permission blocked');
+          showToast('Clipboard blocked');
         }
       });
 
