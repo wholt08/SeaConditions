@@ -353,6 +353,27 @@ private fun CurrentConditionsCard(data: DashboardData, prefs: UserPrefs) {
     val snorkelRating = ConditionsEngine.scoreSnorkelHour(lj, prefs).first
     val sky = ConditionsEngine.describeWeather(enc.weatherCode, enc.precipIn)
 
+    val minT = today.hours.minOfOrNull { it.encinitas.tideFt } ?: enc.tideFt
+    val maxT = today.hours.maxOfOrNull { it.encinitas.tideFt } ?: enc.tideFt
+    val spanT = (maxT - minT).takeIf { it > 0.1 } ?: 1.0
+    val tidePos = (enc.tideFt - minT) / spanT
+    val tideLevel = when {
+        tidePos >= 0.70 -> "High Tide"
+        tidePos <= 0.30 -> "Low Tide"
+        else -> "Mid Tide"
+    }
+    val ptIdx = today.hours.indexOf(pt)
+    val delta = when {
+        ptIdx in 0 until today.hours.lastIndex -> today.hours[ptIdx + 1].encinitas.tideFt - enc.tideFt
+        ptIdx > 0 -> enc.tideFt - today.hours[ptIdx - 1].encinitas.tideFt
+        else -> 0.0
+    }
+    val tideDir = when {
+        delta > 0.12 -> "Rising ↑"
+        delta < -0.12 -> "Falling ↓"
+        else -> "Slack →"
+    }
+
     Surface(
         color = SeaColors.Paper,
         shape = RoundedCornerShape(14.dp),
@@ -380,6 +401,13 @@ private fun CurrentConditionsCard(data: DashboardData, prefs: UserPrefs) {
                     color = SeaColors.Ink
                 )
             }
+            Text(
+                text = "🌊 $tideLevel (${String.format(Locale.US, "%.1f", enc.tideFt)} ft) • $tideDir",
+                fontFamily = FontFamily.Monospace,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = SeaColors.InkSoft
+            )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),

@@ -1350,11 +1350,23 @@
         const snorkelCall = scoreSnorkelHour(pt).status;
         const sky = describeWeather(pt.enc.weatherCode, pt.enc.precip);
 
+        const tides = today.hours.map(h => h.enc.tide);
+        const minT = Math.min(...tides);
+        const maxT = Math.max(...tides);
+        const spanT = (maxT - minT) > 0.1 ? (maxT - minT) : 1;
+        const tidePos = (pt.enc.tide - minT) / spanT;
+        const tideLevel = tidePos >= 0.70 ? 'High Tide' : tidePos <= 0.30 ? 'Low Tide' : 'Mid Tide';
+        const ptIdx = today.hours.indexOf(pt);
+        const delta = ptIdx < today.hours.length - 1
+          ? today.hours[ptIdx + 1].enc.tide - pt.enc.tide
+          : ptIdx > 0 ? pt.enc.tide - today.hours[ptIdx - 1].enc.tide : 0;
+        const tideDir = delta > 0.12 ? 'Rising ↑' : delta < -0.12 ? 'Falling ↓' : 'Slack →';
+
         document.getElementById('currentConditionsWrap').innerHTML = `
           <div style="background:var(--paper); border:var(--border); border-radius:var(--radius); padding:13px 16px; box-shadow:var(--shadow-soft);">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:9px; flex-wrap:wrap; gap:8px;">
               <span class="mono" style="font-size:0.72rem; font-weight:700; color:var(--ocean);">RIGHT NOW (${formatHour(pt.hour).toUpperCase()}) • ${sky} ${Math.round(pt.enc.airTemp)}°F</span>
-              <span class="mono" style="font-size:0.74rem; font-weight:700;">H₂O ${Math.round(pt.enc.waterTemp)}°F</span>
+              <span class="mono" style="font-size:0.74rem; font-weight:700; color:var(--ink-soft);">🌊 ${tideLevel} (${pt.enc.tide.toFixed(1)} ft) • ${tideDir} &nbsp;•&nbsp; <strong style="color:var(--ink);">H₂O ${Math.round(pt.enc.waterTemp)}°F</strong></span>
             </div>
             <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:10px;">
               <div style="background:var(--sand); border-radius:10px; padding:9px 12px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
