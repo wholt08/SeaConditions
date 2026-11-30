@@ -1,0 +1,848 @@
+package dev.billy.seaconditions.ui
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.billy.seaconditions.data.*
+import dev.billy.seaconditions.domain.ConditionsEngine
+import kotlinx.coroutines.launch
+import java.util.Locale
+import kotlin.math.roundToInt
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DashboardScreen(vm: SeaConditionsViewModel) {
+    val state by vm.uiState.collectAsState()
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    var showSettings by remember { mutableStateOf(false) }
+
+    val scrollToDay: (Int) -> Unit = { dayIdx ->
+        scope.launch {
+            // Header items take indices 0..3; day cards start at index 4
+            listState.animateScrollToItem(index = 4 + dayIdx)
+        }
+    }
+
+    Scaffold(
+        containerColor = SeaColors.Sand,
+        topBar = {
+            TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = SeaColors.Sand,
+                    titleContentColor = SeaColors.Ink
+                ),
+                title = {
+                    Column {
+                        Text(
+                            text = "NORTH COUNTY & LA JOLLA",
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = SeaColors.Ocean,
+                            letterSpacing = 1.sp
+                        )
+                        Text(
+                            text = "SeaConditions",
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 22.sp
+                        )
+                    }
+                },
+                actions = {
+                    if (state.lastUpdated != null) {
+                        Surface(
+                            shape = CircleShape,
+                            color = SeaColors.Paper,
+                            border = BorderStroke(1.dp, SeaColors.Ink),
+                            modifier = Modifier.padding(end = 6.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(7.dp)
+                                        .clip(CircleShape)
+                                        .background(if (state.error != null) SeaColors.Coral else SeaColors.Kelp)
+                                )
+                                Spacer(Modifier.width(5.dp))
+                                Text(
+                                    text = state.lastUpdated ?: "",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = SeaColors.Ink
+                                )
+                            }
+                        }
+                    }
+                    IconButton(onClick = { showSettings = true }) {
+                        Icon(Icons.Rounded.Tune, contentDescription = "Schedule & Settings", tint = SeaColors.Ink)
+                    }
+                    IconButton(onClick = { vm.refresh() }) {
+                        Icon(Icons.Rounded.Refresh, contentDescription = "Refresh", tint = SeaColors.Ink)
+                    }
+                }
+            )
+        }
+    ) { padding ->
+        if (state.isLoading && state.data == null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    CircularProgressIndicator(color = SeaColors.Ocean)
+                    Spacer(Modifier.height(12.dp))
+                    Text("Fetching 7-day swell, wind & tide data...", color = SeaColors.InkSoft, fontSize = 14.sp)
+                }
+            }
+        } else {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                // 0: Error or Schedule Summary Pill
+                item {
+                    if (state.error != null) {
+                        Surface(
+                            color = Color(0xFFFDE8E4),
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.5.dp, SeaColors.Coral),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = state.error ?: "API error",
+                                    color = Color(0xFF7D1D0C),
+                                    fontSize = 13.sp,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                TextButton(onClick = { vm.refresh() }) {
+                                    Text("Retry", fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    } else {
+                        ScheduleSummaryStrip(prefs = state.prefs, onClick = { showSettings = true })
+                    }
+                }
+
+                // 1: At-a-Glance Week Planner
+                item {
+                    state.data?.let { data ->
+                        SectionTitle(
+                            title = "At-a-Glance Week",
+                            subtitle = "Tap any day to jump to its tide chart"
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        WeekGlanceStrip(days = data.days, onSelectDay = scrollToDay)
+                    }
+                }
+
+                // 2: Best Upcoming Sessions
+                item {
+                    state.data?.let { data ->
+                        SectionTitle(
+                            title = "Best Upcoming Sessions",
+                            subtitle = "Top 3 windows per spot • Days 3–7 badged"
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        BestWindowsSection(data = data, onSelectDay = scrollToDay)
+                    }
+                }
+
+                // 3: 7-Day Field Log Header + Spot Filter Tabs
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        SectionTitle(
+                            title = "7-Day Field Log",
+                            subtitle = "Shaded = Work hours"
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    SpotFilterRow(
+                        selected = state.spotFilter,
+                        onSelect = vm::setSpotFilter
+                    )
+                }
+
+                // 4+: Day Cards
+                val days = state.data?.days.orEmpty()
+                items(days, key = { it.day.date.toString() }) { summary ->
+                    DayLogCard(
+                        summary = summary,
+                        prefs = state.prefs,
+                        filter = state.spotFilter
+                    )
+                }
+
+                item { Spacer(Modifier.height(24.dp)) }
+            }
+        }
+    }
+
+    if (showSettings) {
+        ModalBottomSheet(
+            onDismissRequest = { showSettings = false },
+            containerColor = SeaColors.Paper
+        ) {
+            SettingsSheetContent(
+                prefs = state.prefs,
+                onWorkStart = vm::updateWorkStart,
+                onWorkEnd = vm::updateWorkEnd,
+                onWetsuit = vm::updateWetsuit,
+                onSurfWave = vm::updateSurfMaxWave,
+                onSurfWind = vm::updateSurfMaxWind,
+                onSnorkelSwell = vm::updateSnorkelMaxSwell,
+                onSnorkelWind = vm::updateSnorkelMaxWind,
+                onReset = vm::resetDefaults,
+                onClose = { showSettings = false }
+            )
+        }
+    }
+}
+
+@Composable
+private fun SectionTitle(title: String, subtitle: String) {
+    Column {
+        Text(title, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = SeaColors.Ink)
+        Text(subtitle, fontSize = 12.sp, color = SeaColors.InkSoft)
+    }
+}
+
+@Composable
+private fun ScheduleSummaryStrip(prefs: UserPrefs, onClick: () -> Unit) {
+    Surface(
+        color = SeaColors.Paper,
+        shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(1.5.dp, SeaColors.Ink),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "M–F Work: ${ConditionsEngine.formatHour(prefs.workStartHour)}–${ConditionsEngine.formatHour(prefs.workEndHour)}  •  Suit: ${prefs.wetsuit.label}",
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = SeaColors.Ink
+                )
+                Text(
+                    text = "Surf ≤${String.format(Locale.US, "%.1f", prefs.surfMaxWaveFt)}ft / <${prefs.surfMaxWindMph}mph  •  Snorkel <${String.format(Locale.US, "%.1f", prefs.snorkelMaxSwellFt)}ft / <${prefs.snorkelMaxWindMph}mph",
+                    fontSize = 11.sp,
+                    color = SeaColors.InkSoft
+                )
+            }
+            Text("Tune", color = SeaColors.Ocean, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+        }
+    }
+}
+
+@Composable
+private fun WeekGlanceStrip(days: List<DaySummary>, onSelectDay: (Int) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        days.forEach { ds ->
+            val isAhead = ds.day.dayIndex >= 2
+            Surface(
+                color = if (isAhead) SeaColors.AheadTint else SeaColors.Paper,
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.5.dp, SeaColors.Ink),
+                modifier = Modifier
+                    .width(106.dp)
+                    .clickable { onSelectDay(ds.day.dayIndex) }
+            ) {
+                Column(modifier = Modifier.padding(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (ds.day.dayIndex == 0) "Today" else ds.day.shortDay,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp
+                        )
+                        Text(
+                            text = ds.day.shortDate,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 11.sp,
+                            color = SeaColors.InkSoft
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text("🏄 Surf", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = SeaColors.InkSoft)
+                    Spacer(Modifier.height(3.dp))
+                    ds.surfBlocks.forEach { b ->
+                        GlanceChip(b.block.shortName, "${String.format(Locale.US, "%.1f", b.primaryHeightFt)}ft", b.rating)
+                        Spacer(Modifier.height(3.dp))
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Text("🤿 Snorkel", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = SeaColors.InkSoft)
+                    Spacer(Modifier.height(3.dp))
+                    ds.snorkelBlocks.forEach { b ->
+                        GlanceChip(b.block.shortName, "${String.format(Locale.US, "%.1f", b.primaryHeightFt)}ft", b.rating)
+                        Spacer(Modifier.height(3.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GlanceChip(label: String, stat: String, rating: Rating) {
+    val (bg, border, fg) = when (rating) {
+        Rating.GO -> Triple(SeaColors.KelpBg, SeaColors.Kelp, SeaColors.KelpText)
+        Rating.FAIR -> Triple(SeaColors.AmberBg, SeaColors.Amber, SeaColors.AmberText)
+        Rating.SKIP -> Triple(SeaColors.SkipBg, SeaColors.Ink.copy(alpha = 0.15f), SeaColors.InkMuted)
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(6.dp))
+            .background(bg)
+            .border(1.dp, border, RoundedCornerShape(6.dp))
+            .padding(horizontal = 6.dp, vertical = 3.dp),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(label, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = fg)
+        Text(stat, fontFamily = FontFamily.Monospace, fontSize = 10.sp, color = fg)
+    }
+}
+
+@Composable
+private fun BestWindowsSection(data: DashboardData, onSelectDay: (Int) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("🏄 Encinitas Surf", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = SeaColors.Ocean)
+        data.topSurf.forEachIndexed { idx, item ->
+            SessionTicket(rank = idx + 1, item = item, onClick = { onSelectDay(item.day.dayIndex) })
+        }
+        Spacer(Modifier.height(4.dp))
+        Text("🤿 La Jolla Snorkel", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = SeaColors.Kelp)
+        data.topSnorkel.forEachIndexed { idx, item ->
+            SessionTicket(rank = idx + 1, item = item, onClick = { onSelectDay(item.day.dayIndex) })
+        }
+    }
+}
+
+@Composable
+private fun SessionTicket(rank: Int, item: EvaluatedBlock, onClick: () -> Unit) {
+    Surface(
+        color = if (item.planAhead) SeaColors.AheadTint else SeaColors.Paper,
+        shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(1.5.dp, SeaColors.Ink),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .background(SeaColors.Sand)
+                    .border(1.5.dp, SeaColors.Ink, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("$rank", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+            }
+
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "${item.day.label} • ${item.block.name} (${item.timeRange})",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp
+                    )
+                    if (item.planAhead) {
+                        Surface(
+                            color = SeaColors.KelpBg,
+                            shape = RoundedCornerShape(4.dp),
+                            border = BorderStroke(1.dp, SeaColors.Kelp)
+                        ) {
+                            Text(
+                                text = "Day ${item.day.dayIndex + 1}",
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = SeaColors.KelpText,
+                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                            )
+                        }
+                    }
+                }
+                val summary = if (item.spotType == SpotType.SURF) {
+                    "${String.format(Locale.US, "%.1f", item.primaryHeightFt)}ft @ ${item.periodSec.roundToInt()}s • ${item.windMph.roundToInt()}mph • ${item.skyLabel} ${item.airTempF.roundToInt()}°F (H₂O ${item.waterTempF.roundToInt()}°F)"
+                } else {
+                    "${String.format(Locale.US, "%.1f", item.primaryHeightFt)}ft swell • ${item.windMph.roundToInt()}mph • Vis: ${item.visibilityLabel} • ${item.skyLabel}"
+                }
+                Text(summary, fontSize = 11.sp, color = SeaColors.InkSoft)
+            }
+
+            RatingStamp(item.rating)
+        }
+    }
+}
+
+@Composable
+private fun RatingStamp(rating: Rating) {
+    val (bg, border, fg) = when (rating) {
+        Rating.GO -> Triple(SeaColors.KelpBg, SeaColors.Kelp, SeaColors.KelpText)
+        Rating.FAIR -> Triple(SeaColors.AmberBg, SeaColors.Amber, SeaColors.AmberText)
+        Rating.SKIP -> Triple(SeaColors.SkipBg, SeaColors.Ink.copy(alpha = 0.25f), SeaColors.InkMuted)
+    }
+    Surface(
+        color = bg,
+        shape = RoundedCornerShape(7.dp),
+        border = BorderStroke(1.5.dp, border)
+    ) {
+        Text(
+            text = rating.label,
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.Bold,
+            fontSize = 11.sp,
+            color = fg,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+        )
+    }
+}
+
+@Composable
+private fun SpotFilterRow(selected: SpotFilter, onSelect: (SpotFilter) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        SpotFilter.entries.forEach { filter ->
+            val active = filter == selected
+            Surface(
+                color = if (active) SeaColors.Ink else SeaColors.Paper,
+                shape = RoundedCornerShape(9.dp),
+                border = BorderStroke(1.5.dp, SeaColors.Ink),
+                modifier = Modifier.clickable { onSelect(filter) }
+            ) {
+                Text(
+                    text = filter.label,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (active) SeaColors.Paper else SeaColors.Ink,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DayLogCard(summary: DaySummary, prefs: UserPrefs, filter: SpotFilter) {
+    val day = summary.day
+    var showHourly by remember { mutableStateOf(false) }
+
+    Surface(
+        color = SeaColors.Paper,
+        shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(1.5.dp, SeaColors.Ink),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(day.label, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+                val pill = when {
+                    day.dayIndex == 0 -> "Today"
+                    day.isWeekend -> "Weekend"
+                    day.dayIndex >= 2 -> "Day ${day.dayIndex + 1} • Ahead"
+                    else -> "Day ${day.dayIndex + 1}"
+                }
+                Surface(
+                    color = SeaColors.Sand,
+                    shape = CircleShape,
+                    border = BorderStroke(1.dp, SeaColors.Ink.copy(alpha = 0.2f))
+                ) {
+                    Text(
+                        text = pill,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = SeaColors.InkSoft,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
+            }
+
+            // Daylight Wave & Tide Chart with shaded work hours
+            DaylightTideChart(day = day, prefs = prefs)
+
+            if (filter == SpotFilter.BOTH || filter == SpotFilter.SURF) {
+                Text(
+                    text = "🏄 ENCINITAS SURF",
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = SeaColors.Ocean
+                )
+                summary.surfBlocks.forEach { b -> BlockDetailCard(b) }
+            }
+
+            if (filter == SpotFilter.BOTH || filter == SpotFilter.SNORKEL) {
+                Text(
+                    text = "🤿 LA JOLLA SNORKEL",
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = SeaColors.Kelp
+                )
+                summary.snorkelBlocks.forEach { b -> BlockDetailCard(b) }
+            }
+
+            Text(
+                text = if (showHourly) "Hide hourly breakdown" else "Show hourly breakdown",
+                fontFamily = FontFamily.Monospace,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = SeaColors.Ocean,
+                modifier = Modifier
+                    .clickable { showHourly = !showHourly }
+                    .padding(vertical = 2.dp)
+            )
+
+            if (showHourly) {
+                val daylight = day.hours.filter { it.hour in 6..18 }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(SeaColors.Sand, RoundedCornerShape(8.dp))
+                        .padding(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    daylight.forEach { h ->
+                        val sf = ConditionsEngine.scoreSurfHour(h.encinitas, prefs).first.label
+                        val sn = ConditionsEngine.scoreSnorkelHour(h.laJolla, prefs).first.label
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(ConditionsEngine.formatHour(h.hour), fontFamily = FontFamily.Monospace, fontSize = 11.sp, modifier = Modifier.width(34.dp))
+                            Text("${String.format(Locale.US, "%.1f", h.encinitas.waveFt)}ft/${h.encinitas.periodSec.roundToInt()}s", fontFamily = FontFamily.Monospace, fontSize = 11.sp)
+                            Text("${h.encinitas.windMph.roundToInt()}m", fontFamily = FontFamily.Monospace, fontSize = 11.sp)
+                            Text("${h.encinitas.airTempF.roundToInt()}°/${h.encinitas.waterTempF.roundToInt()}°", fontFamily = FontFamily.Monospace, fontSize = 11.sp)
+                            Text("S:$sf", fontFamily = FontFamily.Monospace, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text("Sn:$sn", fontFamily = FontFamily.Monospace, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DaylightTideChart(day: DayForecast, prefs: UserPrefs) {
+    val daylight = remember(day) { day.hours.filter { it.hour in 6..18 } }
+    if (daylight.isEmpty()) return
+
+    val minT = daylight.minOf { it.encinitas.tideFt }
+    val maxT = daylight.maxOf { it.encinitas.tideFt }
+    val spanT = (maxT - minT).takeIf { it > 0.01 } ?: 1.0
+    val maxW = maxOf(4.0, daylight.maxOf { it.encinitas.waveFt })
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(SeaColors.Sand, RoundedCornerShape(10.dp))
+            .border(1.dp, SeaColors.Ink.copy(alpha = 0.15f), RoundedCornerShape(10.dp))
+            .padding(horizontal = 10.dp, vertical = 8.dp)
+    ) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(
+                text = "6 AM – 7 PM Wave & Tide" + if (!day.isWeekend) " (Shaded = Work)" else "",
+                fontSize = 10.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = SeaColors.InkSoft
+            )
+            Text(
+                text = "${String.format(Locale.US, "%.1f", minT)}–${String.format(Locale.US, "%.1f", maxT)} ft",
+                fontFamily = FontFamily.Monospace,
+                fontSize = 10.sp,
+                color = SeaColors.InkSoft
+            )
+        }
+        Spacer(Modifier.height(4.dp))
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+        ) {
+            val w = size.width
+            val h = size.height
+
+            if (!day.isWeekend) {
+                val x1 = ((prefs.workStartHour - 6) / 13f) * w
+                val x2 = ((prefs.workEndHour - 6) / 13f) * w
+                drawRect(
+                    color = SeaColors.Ink.copy(alpha = 0.10f),
+                    topLeft = Offset(x1, 0f),
+                    size = Size((x2 - x1).coerceAtLeast(0f), h)
+                )
+            }
+
+            val barSlot = w / daylight.size
+            daylight.forEachIndexed { idx, pt ->
+                val bh = ((pt.encinitas.waveFt / maxW).toFloat() * (h - 8f)).coerceAtLeast(3f)
+                drawRoundRect(
+                    color = SeaColors.Ocean.copy(alpha = 0.24f),
+                    topLeft = Offset(idx * barSlot, h - bh),
+                    size = Size((barSlot - 4f).coerceAtLeast(2f), bh),
+                    cornerRadius = CornerRadius(4f, 4f)
+                )
+            }
+
+            val path = Path()
+            daylight.forEachIndexed { idx, pt ->
+                val x = (idx.toFloat() / (daylight.size - 1).coerceAtLeast(1)) * w
+                val y = h - 6f - (((pt.encinitas.tideFt - minT) / spanT).toFloat() * (h - 14f))
+                if (idx == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            }
+            drawPath(
+                path = path,
+                color = SeaColors.Kelp,
+                style = Stroke(width = 4.5f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            )
+        }
+    }
+}
+
+@Composable
+private fun BlockDetailCard(b: EvaluatedBlock) {
+    val accent = when (b.rating) {
+        Rating.GO -> SeaColors.Kelp
+        Rating.FAIR -> SeaColors.Amber
+        Rating.SKIP -> Color(0xFFCBD5E1)
+    }
+    Surface(
+        color = Color.White,
+        shape = RoundedCornerShape(10.dp),
+        border = BorderStroke(1.dp, SeaColors.Ink.copy(alpha = 0.16f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(modifier = Modifier.height(IntrinsicSize.Min)) {
+            Box(
+                modifier = Modifier
+                    .width(4.dp)
+                    .fillMaxHeight()
+                    .background(accent)
+            )
+            Column(
+                modifier = Modifier
+                    .padding(10.dp)
+                    .weight(1f),
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "${b.block.name}  ${b.timeRange}",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp
+                    )
+                    RatingStamp(b.rating)
+                }
+
+                val metrics = if (b.spotType == SpotType.SURF) {
+                    "Wave ${String.format(Locale.US, "%.1f", b.primaryHeightFt)}ft • ${b.periodSec.roundToInt()}s • Wind ${b.windMph.roundToInt()}mph • ${b.tideTrend} • Air ${b.airTempF.roundToInt()}°F ${b.skyLabel} • H₂O ${b.waterTempF.roundToInt()}°F"
+                } else {
+                    "Swell ${String.format(Locale.US, "%.1f", b.primaryHeightFt)}ft • 48h Rain ${String.format(Locale.US, "%.2f", b.rain48hIn)}in • Wind ${b.windMph.roundToInt()}mph • ${b.tideTrend} • Vis: ${b.visibilityLabel} • H₂O ${b.waterTempF.roundToInt()}°F"
+                }
+                Text(metrics, fontSize = 11.5.sp, color = SeaColors.InkSoft)
+
+                if (b.rainy || b.wetsuitTip?.warn == true) {
+                    val tipText = buildString {
+                        if (b.rainy) append("🌧️ Rain expected during this window (watch for runoff). ")
+                        if (b.wetsuitTip?.warn == true) append(b.wetsuitTip.text)
+                    }
+                    Surface(
+                        color = SeaColors.AmberBg,
+                        shape = RoundedCornerShape(6.dp)
+                    ) {
+                        Text(
+                            text = tipText,
+                            fontSize = 11.sp,
+                            color = SeaColors.AmberText,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsSheetContent(
+    prefs: UserPrefs,
+    onWorkStart: (Int) -> Unit,
+    onWorkEnd: (Int) -> Unit,
+    onWetsuit: (WetsuitType) -> Unit,
+    onSurfWave: (Double) -> Unit,
+    onSurfWind: (Int) -> Unit,
+    onSnorkelSwell: (Double) -> Unit,
+    onSnorkelWind: (Int) -> Unit,
+    onReset: () -> Unit,
+    onClose: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 8.dp)
+            .padding(bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("Schedule, Wetsuit & Limits", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+            TextButton(onClick = onReset) { Text("Reset") }
+        }
+
+        Text("Mon–Fri Work Hours (Blocked)", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Start: ${ConditionsEngine.formatHour(prefs.workStartHour)}", fontSize = 12.sp, color = SeaColors.InkSoft)
+                Slider(
+                    value = prefs.workStartHour.toFloat(),
+                    onValueChange = { onWorkStart(it.roundToInt()) },
+                    valueRange = 6f..13f,
+                    steps = 6
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text("End: ${ConditionsEngine.formatHour(prefs.workEndHour)}", fontSize = 12.sp, color = SeaColors.InkSoft)
+                Slider(
+                    value = prefs.workEndHour.toFloat(),
+                    onValueChange = { onWorkEnd(it.roundToInt()) },
+                    valueRange = 11f..19f,
+                    steps = 7
+                )
+            }
+        }
+
+        Text("Your Wetsuit", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            WetsuitType.entries.forEach { suit ->
+                val selected = suit == prefs.wetsuit
+                FilterChip(
+                    selected = selected,
+                    onClick = { onWetsuit(suit) },
+                    label = { Text(suit.label, fontSize = 12.sp) }
+                )
+            }
+        }
+
+        Text("Surf Max Wave (Go): ${String.format(Locale.US, "%.1f", prefs.surfMaxWaveFt)} ft", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Slider(
+            value = prefs.surfMaxWaveFt.toFloat(),
+            onValueChange = { onSurfWave(((it * 2).roundToInt() / 2.0)) },
+            valueRange = 1.5f..6.0f,
+            steps = 8
+        )
+
+        Text("Surf Max Wind (Go): ${prefs.surfMaxWindMph} mph", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Slider(
+            value = prefs.surfMaxWindMph.toFloat(),
+            onValueChange = { onSurfWind(it.roundToInt()) },
+            valueRange = 5f..20f
+        )
+
+        Text("Snorkel Max Swell (Go): ${String.format(Locale.US, "%.1f", prefs.snorkelMaxSwellFt)} ft", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Slider(
+            value = prefs.snorkelMaxSwellFt.toFloat(),
+            onValueChange = { onSnorkelSwell(((it * 2).roundToInt() / 2.0)) },
+            valueRange = 1.0f..4.0f,
+            steps = 5
+        )
+
+        Text("Snorkel Max Wind (Go): ${prefs.snorkelMaxWindMph} mph", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Slider(
+            value = prefs.snorkelMaxWindMph.toFloat(),
+            onValueChange = { onSnorkelWind(it.roundToInt()) },
+            valueRange = 4f..16f
+        )
+
+        Button(
+            onClick = onClose,
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(containerColor = SeaColors.Ink)
+        ) {
+            Text("Done")
+        }
+    }
+}
