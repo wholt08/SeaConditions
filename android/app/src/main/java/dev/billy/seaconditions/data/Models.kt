@@ -35,7 +35,12 @@ data class UserPrefs(
     val surfMaxWaveFt: Double = 3.0,
     val surfMaxWindMph: Int = 10,
     val snorkelMaxSwellFt: Double = 2.0,
-    val snorkelMaxWindMph: Int = 8
+    val snorkelMaxWindMph: Int = 8,
+    val notifyEnabled: Boolean = true,
+    val notifyDayOfWeek: Int = 7, // 7 = Sunday, 0 = Every day
+    val notifyHour: Int = 18,     // 6:00 PM
+    val notifySurf: Boolean = true,
+    val notifySnorkel: Boolean = true
 )
 
 data class SpotHourData(

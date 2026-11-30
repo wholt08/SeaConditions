@@ -10,10 +10,13 @@ import dev.billy.seaconditions.data.PrefsRepository
 import dev.billy.seaconditions.data.UserPrefs
 import dev.billy.seaconditions.data.WetsuitType
 import dev.billy.seaconditions.domain.ConditionsEngine
+import dev.billy.seaconditions.notifications.NotificationScheduler
+import dev.billy.seaconditions.widget.SeaConditionsWidget
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalTime
@@ -77,6 +80,10 @@ class SeaConditionsViewModel(application: Application) : AndroidViewModel(applic
 
     init {
         refresh()
+        viewModelScope.launch {
+            val prefs = prefsRepo.prefsFlow.first()
+            NotificationScheduler.syncSchedule(getApplication(), prefs)
+        }
     }
 
     fun refresh() {
@@ -87,6 +94,8 @@ class SeaConditionsViewModel(application: Application) : AndroidViewModel(applic
                 val days = api.fetchSevenDayForecast()
                 rawDays.value = days
                 lastUpdated.value = LocalTime.now().format(DateTimeFormatter.ofPattern("h:mm a"))
+                val prefs = prefsRepo.prefsFlow.first()
+                SeaConditionsWidget.updateAll(getApplication(), ConditionsEngine.evaluate(days, prefs))
             } catch (e: Exception) {
                 error.value = e.message ?: "Unable to fetch Open-Meteo data"
             } finally {
@@ -147,9 +156,47 @@ class SeaConditionsViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
+    fun updateNotifyEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            prefsRepo.updatePrefs { it.copy(notifyEnabled = enabled) }
+            NotificationScheduler.syncSchedule(getApplication(), prefsRepo.prefsFlow.first())
+        }
+    }
+
+    fun updateNotifyDay(dayOfWeek: Int) {
+        viewModelScope.launch {
+            prefsRepo.updatePrefs { it.copy(notifyDayOfWeek = dayOfWeek) }
+            NotificationScheduler.syncSchedule(getApplication(), prefsRepo.prefsFlow.first())
+        }
+    }
+
+    fun updateNotifyHour(hour: Int) {
+        viewModelScope.launch {
+            prefsRepo.updatePrefs { it.copy(notifyHour = hour) }
+            NotificationScheduler.syncSchedule(getApplication(), prefsRepo.prefsFlow.first())
+        }
+    }
+
+    fun updateNotifySurf(enabled: Boolean) {
+        viewModelScope.launch {
+            prefsRepo.updatePrefs { it.copy(notifySurf = enabled) }
+        }
+    }
+
+    fun updateNotifySnorkel(enabled: Boolean) {
+        viewModelScope.launch {
+            prefsRepo.updatePrefs { it.copy(notifySnorkel = enabled) }
+        }
+    }
+
+    fun sendTestNotification() {
+        NotificationScheduler.triggerTestNow(getApplication())
+    }
+
     fun resetDefaults() {
         viewModelScope.launch {
             prefsRepo.resetDefaults()
+            NotificationScheduler.syncSchedule(getApplication(), prefsRepo.prefsFlow.first())
         }
     }
 }

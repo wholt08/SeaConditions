@@ -1,5 +1,10 @@
 package dev.billy.seaconditions.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -13,11 +18,14 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -248,6 +256,12 @@ fun DashboardScreen(vm: SeaConditionsViewModel) {
                 onSurfWind = vm::updateSurfMaxWind,
                 onSnorkelSwell = vm::updateSnorkelMaxSwell,
                 onSnorkelWind = vm::updateSnorkelMaxWind,
+                onNotifyEnabled = vm::updateNotifyEnabled,
+                onNotifyDay = vm::updateNotifyDay,
+                onNotifyHour = vm::updateNotifyHour,
+                onNotifySurf = vm::updateNotifySurf,
+                onNotifySnorkel = vm::updateNotifySnorkel,
+                onSendTest = vm::sendTestNotification,
                 onReset = vm::resetDefaults,
                 onClose = { showSettings = false }
             )
@@ -811,12 +825,36 @@ private fun SettingsSheetContent(
     onSurfWind: (Int) -> Unit,
     onSnorkelSwell: (Double) -> Unit,
     onSnorkelWind: (Int) -> Unit,
+    onNotifyEnabled: (Boolean) -> Unit,
+    onNotifyDay: (Int) -> Unit,
+    onNotifyHour: (Int) -> Unit,
+    onNotifySurf: (Boolean) -> Unit,
+    onNotifySnorkel: (Boolean) -> Unit,
+    onSendTest: () -> Unit,
     onReset: () -> Unit,
     onClose: () -> Unit
 ) {
+    val context = LocalContext.current
+    val notifLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) onNotifyEnabled(true)
+    }
+
+    val ensureNotifPermissionAndRun: (() -> Unit) -> Unit = { action ->
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            action()
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 8.dp)
             .padding(bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -826,7 +864,7 @@ private fun SettingsSheetContent(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Schedule, Wetsuit & Limits", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+            Text("Schedule, Wetsuit & Alerts", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
             TextButton(onClick = onReset) { Text("Reset") }
         }
 
@@ -858,14 +896,82 @@ private fun SettingsSheetContent(
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             WetsuitType.entries.forEach { suit ->
-                val selected = suit == prefs.wetsuit
                 FilterChip(
-                    selected = selected,
+                    selected = suit == prefs.wetsuit,
                     onClick = { onWetsuit(suit) },
                     label = { Text(suit.label, fontSize = 12.sp) }
                 )
             }
         }
+
+        HorizontalDivider(color = SeaColors.Ink.copy(alpha = 0.12f))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Weekly Planning Alerts", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text("Fires on your chosen day with upcoming GO days", fontSize = 11.sp, color = SeaColors.InkSoft)
+            }
+            Switch(
+                checked = prefs.notifyEnabled,
+                onCheckedChange = { checked ->
+                    if (checked) {
+                        ensureNotifPermissionAndRun { onNotifyEnabled(true) }
+                    } else {
+                        onNotifyEnabled(false)
+                    }
+                }
+            )
+        }
+
+        if (prefs.notifyEnabled) {
+            val dayOptions = listOf(7 to "Sun", 1 to "Mon", 3 to "Wed", 5 to "Fri", 0 to "Daily")
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                dayOptions.forEach { (dow, label) ->
+                    FilterChip(
+                        selected = prefs.notifyDayOfWeek == dow,
+                        onClick = { onNotifyDay(dow) },
+                        label = { Text(label, fontSize = 12.sp) }
+                    )
+                }
+            }
+
+            Text("Alert Time: ${ConditionsEngine.formatHour(prefs.notifyHour)}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Slider(
+                value = prefs.notifyHour.toFloat(),
+                onValueChange = { onNotifyHour(it.roundToInt()) },
+                valueRange = 6f..21f,
+                steps = 14
+            )
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = prefs.notifySurf,
+                    onClick = { onNotifySurf(!prefs.notifySurf) },
+                    label = { Text("🏄 Surf Alerts", fontSize = 12.sp) }
+                )
+                FilterChip(
+                    selected = prefs.notifySnorkel,
+                    onClick = { onNotifySnorkel(!prefs.notifySnorkel) },
+                    label = { Text("🤿 Snorkel Alerts", fontSize = 12.sp) }
+                )
+            }
+
+            OutlinedButton(
+                onClick = { ensureNotifPermissionAndRun { onSendTest() } },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Send Test Alert Now")
+            }
+        }
+
+        HorizontalDivider(color = SeaColors.Ink.copy(alpha = 0.12f))
 
         Text("Surf Max Wave (Go): ${String.format(Locale.US, "%.1f", prefs.surfMaxWaveFt)} ft", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         Slider(

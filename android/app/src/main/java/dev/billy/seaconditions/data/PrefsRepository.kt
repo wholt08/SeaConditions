@@ -1,6 +1,7 @@
 package dev.billy.seaconditions.data
 
 import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -21,6 +22,11 @@ class PrefsRepository(private val context: Context) {
         val SURF_MAX_WIND = intPreferencesKey("surf_max_wind")
         val SNORKEL_MAX_SWELL = doublePreferencesKey("snorkel_max_swell")
         val SNORKEL_MAX_WIND = intPreferencesKey("snorkel_max_wind")
+        val NOTIFY_ENABLED = booleanPreferencesKey("notify_enabled")
+        val NOTIFY_DAY = intPreferencesKey("notify_day_of_week")
+        val NOTIFY_HOUR = intPreferencesKey("notify_hour")
+        val NOTIFY_SURF = booleanPreferencesKey("notify_surf")
+        val NOTIFY_SNORKEL = booleanPreferencesKey("notify_snorkel")
     }
 
     val prefsFlow: Flow<UserPrefs> = context.dataStore.data.map { p ->
@@ -31,7 +37,12 @@ class PrefsRepository(private val context: Context) {
             surfMaxWaveFt = p[Keys.SURF_MAX_WAVE] ?: 3.0,
             surfMaxWindMph = p[Keys.SURF_MAX_WIND] ?: 10,
             snorkelMaxSwellFt = p[Keys.SNORKEL_MAX_SWELL] ?: 2.0,
-            snorkelMaxWindMph = p[Keys.SNORKEL_MAX_WIND] ?: 8
+            snorkelMaxWindMph = p[Keys.SNORKEL_MAX_WIND] ?: 8,
+            notifyEnabled = p[Keys.NOTIFY_ENABLED] ?: true,
+            notifyDayOfWeek = p[Keys.NOTIFY_DAY] ?: 7,
+            notifyHour = p[Keys.NOTIFY_HOUR] ?: 18,
+            notifySurf = p[Keys.NOTIFY_SURF] ?: true,
+            notifySnorkel = p[Keys.NOTIFY_SNORKEL] ?: true
         )
     }
 
@@ -44,7 +55,12 @@ class PrefsRepository(private val context: Context) {
                 surfMaxWaveFt = p[Keys.SURF_MAX_WAVE] ?: 3.0,
                 surfMaxWindMph = p[Keys.SURF_MAX_WIND] ?: 10,
                 snorkelMaxSwellFt = p[Keys.SNORKEL_MAX_SWELL] ?: 2.0,
-                snorkelMaxWindMph = p[Keys.SNORKEL_MAX_WIND] ?: 8
+                snorkelMaxWindMph = p[Keys.SNORKEL_MAX_WIND] ?: 8,
+                notifyEnabled = p[Keys.NOTIFY_ENABLED] ?: true,
+                notifyDayOfWeek = p[Keys.NOTIFY_DAY] ?: 7,
+                notifyHour = p[Keys.NOTIFY_HOUR] ?: 18,
+                notifySurf = p[Keys.NOTIFY_SURF] ?: true,
+                notifySnorkel = p[Keys.NOTIFY_SNORKEL] ?: true
             )
             val next = transform(current)
             p[Keys.WORK_START] = next.workStartHour
@@ -54,6 +70,11 @@ class PrefsRepository(private val context: Context) {
             p[Keys.SURF_MAX_WIND] = next.surfMaxWindMph
             p[Keys.SNORKEL_MAX_SWELL] = next.snorkelMaxSwellFt
             p[Keys.SNORKEL_MAX_WIND] = next.snorkelMaxWindMph
+            p[Keys.NOTIFY_ENABLED] = next.notifyEnabled
+            p[Keys.NOTIFY_DAY] = next.notifyDayOfWeek
+            p[Keys.NOTIFY_HOUR] = next.notifyHour
+            p[Keys.NOTIFY_SURF] = next.notifySurf
+            p[Keys.NOTIFY_SNORKEL] = next.notifySnorkel
         }
     }
 
