@@ -59,10 +59,11 @@ fun DashboardScreen(vm: SeaConditionsViewModel) {
     val scope = rememberCoroutineScope()
     var showSettings by remember { mutableStateOf(false) }
     var waveTrigger by remember { mutableIntStateOf(1) }
+    var activeTab by remember { mutableStateOf(SpotType.SURF) }
 
     val scrollToDay: (Int) -> Unit = { dayIdx ->
         scope.launch {
-            listState.animateScrollToItem(index = 3 + dayIdx)
+            listState.animateScrollToItem(index = 4 + dayIdx)
         }
     }
 
@@ -137,7 +138,7 @@ fun DashboardScreen(vm: SeaConditionsViewModel) {
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    // 0: Hero Summary Card ("THIS WEEK IN THE WATER")
+                    // 0: Compact Right Now Strip (at the very top)
                     item {
                         if (state.error != null) {
                             Surface(
@@ -159,19 +160,24 @@ fun DashboardScreen(vm: SeaConditionsViewModel) {
                             }
                         } else {
                             state.data?.let { data ->
-                                HeroSummaryCard(data = data, onSelectDay = scrollToDay)
+                                RightNowCard(data = data)
                             }
                         }
                     }
 
-                    // 1: Compact Right Now Strip (Tide + Air/Water + Live Swell/Wind)
+                    // 1: Surf / Snorkel Tab Switcher (defaults to Surf)
+                    item {
+                        SpotTabBar(selected = activeTab, onSelect = { activeTab = it })
+                    }
+
+                    // 2: Hero Summary Card ("THIS WEEK IN THE WATER")
                     item {
                         state.data?.let { data ->
-                            RightNowCard(data = data)
+                            HeroSummaryCard(data = data, activeTab = activeTab, onSelectDay = scrollToDay)
                         }
                     }
 
-                    // 2: "Day by day" Heading
+                    // 3: "Day by day" Heading
                     item {
                         Text(
                             text = "Day by day",
@@ -181,10 +187,10 @@ fun DashboardScreen(vm: SeaConditionsViewModel) {
                         )
                     }
 
-                    // 3+: Clean Day Cards (details collapsed by default)
+                    // 4+: Clean Day Cards (details collapsed by default)
                     val days = state.data?.days.orEmpty()
                     items(days, key = { it.day.date.toString() }) { summary ->
-                        DaySummaryCard(summary = summary, prefs = state.prefs)
+                        DaySummaryCard(summary = summary, prefs = state.prefs, activeTab = activeTab)
                     }
 
                     item { Spacer(Modifier.height(24.dp)) }
@@ -223,19 +229,57 @@ fun DashboardScreen(vm: SeaConditionsViewModel) {
 }
 
 @Composable
-private fun HeroSummaryCard(data: DashboardData, onSelectDay: (Int) -> Unit) {
-    val bestSurf = data.topSurf.firstOrNull() ?: return
-    val bestSnorkel = data.topSnorkel.firstOrNull() ?: return
-    val tip = bestSurf.wetsuitTip
+private fun SpotTabBar(selected: SpotType, onSelect: (SpotType) -> Unit) {
+    Surface(
+        color = SeaColors.Card,
+        shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(1.dp, SeaColors.Border),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            listOf(
+                SpotType.SURF to "🏄 Encinitas Surf",
+                SpotType.SNORKEL to "🤿 La Jolla Snorkel"
+            ).forEach { (type, label) ->
+                val active = type == selected
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (active) SeaColors.Gold else Color.Transparent)
+                        .clickable { onSelect(type) }
+                        .padding(vertical = 9.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = label,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = if (active) SeaColors.GoldDark else SeaColors.TextSoft
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeroSummaryCard(data: DashboardData, activeTab: SpotType, onSelectDay: (Int) -> Unit) {
+    val pick = if (activeTab == SpotType.SURF) data.topSurf.firstOrNull() else data.topSnorkel.firstOrNull()
+    pick ?: return
 
     Surface(
         color = SeaColors.CardHero,
         shape = RoundedCornerShape(18.dp),
         border = BorderStroke(1.dp, SeaColors.Border),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onSelectDay(pick.day.dayIndex) }
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
-            // Subtle bottom waves
             Canvas(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -266,67 +310,49 @@ private fun HeroSummaryCard(data: DashboardData, onSelectDay: (Int) -> Unit) {
                 modifier = Modifier
                     .padding(horizontal = 18.dp, vertical = 16.dp)
                     .padding(bottom = 18.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = "ENCINITAS & LA JOLLA • THIS WEEK IN THE WATER",
+                    text = if (activeTab == SpotType.SURF) "ENCINITAS • THIS WEEK IN THE WATER" else "LA JOLLA • THIS WEEK IN THE WATER",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = 1.sp,
                     color = SeaColors.Gold
                 )
 
-                Column(modifier = Modifier.clickable { onSelectDay(bestSurf.day.dayIndex) }) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            text = "BEST SURF • BEGINNER-FRIENDLY",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = SeaColors.TextSoft
-                        )
-                        ScorePill(bestSurf.rating, bestSurf.rankScore)
-                    }
-                    Spacer(Modifier.height(4.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "${bestSurf.day.label}: Moonlight / Cardiff (${bestSurf.timeRange})",
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 18.sp,
-                        color = Color.White
-                    )
-                    Text(
-                        text = "${String.format(Locale.US, "%.1f", bestSurf.primaryHeightFt)} ft faces • ${bestSurf.periodSec.roundToInt()}s period • ${describeWind(bestSurf.windMph)}",
-                        fontSize = 13.sp,
+                        text = if (activeTab == SpotType.SURF) "BEST SURF • BEGINNER-FRIENDLY" else "BEST SNORKEL",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
                         color = SeaColors.TextSoft
                     )
+                    ScorePill(pick.rating, pick.rankScore)
                 }
 
-                HorizontalDivider(color = SeaColors.TextSoft.copy(alpha = 0.22f))
+                Text(
+                    text = if (activeTab == SpotType.SURF) {
+                        "${pick.day.label}: Moonlight / Cardiff (${pick.timeRange})"
+                    } else {
+                        "${pick.day.label}: La Jolla Cove (${pick.timeRange})"
+                    },
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 18.sp,
+                    color = Color.White
+                )
 
-                Column(modifier = Modifier.clickable { onSelectDay(bestSnorkel.day.dayIndex) }) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            text = "BEST SNORKEL",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = SeaColors.TextSoft
-                        )
-                        ScorePill(bestSnorkel.rating, bestSnorkel.rankScore)
-                    }
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = "${bestSnorkel.day.label}: La Jolla Cove (${bestSnorkel.timeRange})",
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 18.sp,
-                        color = Color.White
-                    )
-                    Text(
-                        text = "Vis: ${bestSnorkel.visibilityLabel} • ${String.format(Locale.US, "%.1f", bestSnorkel.primaryHeightFt)} ft swell • ${describeWind(bestSnorkel.windMph)}",
-                        fontSize = 13.sp,
-                        color = SeaColors.TextSoft
-                    )
-                }
+                Text(
+                    text = if (activeTab == SpotType.SURF) {
+                        "${String.format(Locale.US, "%.1f", pick.primaryHeightFt)} ft faces • ${pick.periodSec.roundToInt()}s period • ${describeWind(pick.windMph)} • ${pick.skyLabel} ${pick.airTempF.roundToInt()}°F"
+                    } else {
+                        "Vis: ${pick.visibilityLabel} • ${String.format(Locale.US, "%.1f", pick.primaryHeightFt)} ft swell • ${describeWind(pick.windMph)}"
+                    },
+                    fontSize = 13.sp,
+                    color = SeaColors.TextSoft
+                )
 
-                if (tip != null) {
+                if (activeTab == SpotType.SURF && pick.wetsuitTip != null) {
+                    val tip = pick.wetsuitTip
                     Surface(
                         color = if (tip.warn) SeaColors.Gold.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.08f),
                         shape = CircleShape,
@@ -340,6 +366,25 @@ private fun HeroSummaryCard(data: DashboardData, onSelectDay: (Int) -> Unit) {
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = if (tip.warn) SeaColors.Gold else SeaColors.Text,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        )
+                    }
+                } else if (activeTab == SpotType.SNORKEL) {
+                    val rainText = if (pick.rain48hIn <= 0.001) {
+                        "0.00 in 48h runoff • Water is ${pick.waterTempF.roundToInt()}°F."
+                    } else {
+                        "${String.format(Locale.US, "%.2f", pick.rain48hIn)} in 48h rainfall — reduced clarity."
+                    }
+                    Surface(
+                        color = if (pick.rain48hIn >= 0.05) SeaColors.Gold.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.08f),
+                        shape = CircleShape,
+                        border = BorderStroke(1.dp, SeaColors.TextSoft.copy(alpha = 0.2f))
+                    ) {
+                        Text(
+                            text = rainText,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (pick.rain48hIn >= 0.05) SeaColors.Gold else SeaColors.Text,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                         )
                     }
@@ -417,27 +462,26 @@ private fun RightNowCard(data: DashboardData) {
 }
 
 @Composable
-private fun DaySummaryCard(summary: DaySummary, prefs: UserPrefs) {
+private fun DaySummaryCard(summary: DaySummary, prefs: UserPrefs, activeTab: SpotType) {
     val day = summary.day
     val isToday = day.dayIndex == 0
+    val isSurf = activeTab == SpotType.SURF
     var expanded by remember { mutableStateOf(false) }
 
-    val bestSurf = summary.surfBlocks.filterNot { it.isPast }.maxByOrNull { it.rankScore }
-        ?: summary.surfBlocks.maxByOrNull { it.rankScore }
-    val bestSnorkel = summary.snorkelBlocks.filterNot { it.isPast }.maxByOrNull { it.rankScore }
-        ?: summary.snorkelBlocks.maxByOrNull { it.rankScore }
+    val blocks = if (isSurf) summary.surfBlocks else summary.snorkelBlocks
+    val pick = blocks.filterNot { it.isPast }.maxByOrNull { it.rankScore }
+        ?: blocks.maxByOrNull { it.rankScore }
 
     val daylight = remember(day) { day.hours.filter { it.hour in 6..18 } }
-    val minW = daylight.minOfOrNull { it.encinitas.waveFt } ?: 0.0
-    val maxW = daylight.maxOfOrNull { it.encinitas.waveFt } ?: 0.0
+    val minH = daylight.minOfOrNull { if (isSurf) it.encinitas.waveFt else it.laJolla.swellFt } ?: 0.0
+    val maxH = daylight.maxOfOrNull { if (isSurf) it.encinitas.waveFt else it.laJolla.swellFt } ?: 0.0
 
-    // Work hours insight if best surf hour is during work
-    val workHoursSurf = if (!day.isWeekend) {
+    val workHoursSurf = if (isSurf && !day.isWeekend) {
         daylight.filter { it.hour in prefs.workStartHour until prefs.workEndHour }
             .maxByOrNull { ConditionsEngine.scoreSurfHour(it.encinitas, prefs).second }
     } else null
     val workScore = workHoursSurf?.let { ConditionsEngine.scoreSurfHour(it.encinitas, prefs).second } ?: 0.0
-    val showWorkNote = workHoursSurf != null && bestSurf != null && workScore >= bestSurf.rankScore + 8
+    val showWorkNote = workHoursSurf != null && pick != null && workScore >= pick.rankScore + 8
 
     Surface(
         color = SeaColors.Card,
@@ -470,7 +514,7 @@ private fun DaySummaryCard(summary: DaySummary, prefs: UserPrefs) {
                     border = BorderStroke(1.dp, SeaColors.Border)
                 ) {
                     Text(
-                        text = "Waves ${String.format(Locale.US, "%.1f", minW)}–${String.format(Locale.US, "%.1f", maxW)} ft",
+                        text = (if (isSurf) "Waves " else "Swell ") + "${String.format(Locale.US, "%.1f", minH)}–${String.format(Locale.US, "%.1f", maxH)} ft",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = SeaColors.Gold,
@@ -479,22 +523,33 @@ private fun DaySummaryCard(summary: DaySummary, prefs: UserPrefs) {
                 }
             }
 
-            if (bestSurf != null) {
+            if (pick != null) {
                 HorizontalDivider(color = SeaColors.TextSoft.copy(alpha = 0.14f))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("SURF", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = SeaColors.Gold, modifier = Modifier.width(58.dp).padding(top = 3.dp))
+                    Text(
+                        text = if (isSurf) "SURF" else "SNORKEL",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = SeaColors.Gold,
+                        modifier = Modifier.width(58.dp).padding(top = 3.dp)
+                    )
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            val spotName = if (isSurf) "Moonlight" else "La Jolla Cove"
                             Text(
-                                text = "Moonlight · ${bestSurf.timeRange}" + if (bestSurf.isPast) " (Passed)" else "",
+                                text = "$spotName · ${pick.timeRange}" + if (pick.isPast) " (Passed)" else "",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp,
-                                color = if (bestSurf.isPast) SeaColors.TextMuted else SeaColors.Text
+                                color = if (pick.isPast) SeaColors.TextMuted else SeaColors.Text
                             )
-                            ScorePill(bestSurf.rating, bestSurf.rankScore)
+                            ScorePill(pick.rating, pick.rankScore)
                         }
                         Text(
-                            text = "${String.format(Locale.US, "%.1f", bestSurf.primaryHeightFt)} ft faces · ${bestSurf.periodSec.roundToInt()}s period · ${describeWind(bestSurf.windMph)} · ${bestSurf.skyLabel} ${bestSurf.airTempF.roundToInt()}°F",
+                            text = if (isSurf) {
+                                "${String.format(Locale.US, "%.1f", pick.primaryHeightFt)} ft faces · ${pick.periodSec.roundToInt()}s period · ${describeWind(pick.windMph)} · ${pick.skyLabel} ${pick.airTempF.roundToInt()}°F"
+                            } else {
+                                "Vis: ${pick.visibilityLabel} · ${String.format(Locale.US, "%.1f", pick.primaryHeightFt)} ft swell · ${describeWind(pick.windMph)} · 48h rain ${String.format(Locale.US, "%.2f", pick.rain48hIn)} in"
+                            },
                             fontSize = 12.sp,
                             color = SeaColors.TextSoft
                         )
@@ -502,32 +557,9 @@ private fun DaySummaryCard(summary: DaySummary, prefs: UserPrefs) {
                 }
             }
 
-            if (bestSnorkel != null) {
-                HorizontalDivider(color = SeaColors.TextSoft.copy(alpha = 0.14f))
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("SNORKEL", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = SeaColors.Gold, modifier = Modifier.width(58.dp).padding(top = 3.dp))
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                text = "La Jolla Cove · ${bestSnorkel.timeRange}" + if (bestSnorkel.isPast) " (Passed)" else "",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp,
-                                color = if (bestSnorkel.isPast) SeaColors.TextMuted else SeaColors.Text
-                            )
-                            ScorePill(bestSnorkel.rating, bestSnorkel.rankScore)
-                        }
-                        Text(
-                            text = "Vis: ${bestSnorkel.visibilityLabel} · ${String.format(Locale.US, "%.1f", bestSnorkel.primaryHeightFt)} ft swell · ${describeWind(bestSnorkel.windMph)}",
-                            fontSize = 12.sp,
-                            color = SeaColors.TextSoft
-                        )
-                    }
-                }
-            }
-
-            if (showWorkNote && workHoursSurf != null) {
+            if (showWorkNote) {
                 Text(
-                    text = "Best waves are around ${ConditionsEngine.formatHour(workHoursSurf.hour)}, while you're at work — the pick above is your best window outside work hours.",
+                    text = "Best waves are around ${ConditionsEngine.formatHour(workHoursSurf!!.hour)}, while you're at work — the pick above is your best window outside work hours.",
                     fontSize = 11.5.sp,
                     fontStyle = FontStyle.Italic,
                     color = SeaColors.TextMuted
@@ -546,17 +578,21 @@ private fun DaySummaryCard(summary: DaySummary, prefs: UserPrefs) {
 
             if (expanded) {
                 HorizontalDivider(color = SeaColors.TextSoft.copy(alpha = 0.14f))
-                // Hourly visual strip (6 AM – 7 PM)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     daylight.forEach { h ->
                         val isWork = !day.isWeekend && h.hour in prefs.workStartHour until prefs.workEndHour
+                        val rating = if (isSurf) {
+                            ConditionsEngine.scoreSurfHour(h.encinitas, prefs).first
+                        } else {
+                            ConditionsEngine.scoreSnorkelHour(h.laJolla, prefs).first
+                        }
                         val color = when {
                             isWork -> SeaColors.Coral
-                            ConditionsEngine.scoreSurfHour(h.encinitas, prefs).first == Rating.GO -> SeaColors.GoBg
-                            ConditionsEngine.scoreSurfHour(h.encinitas, prefs).first == Rating.FAIR -> SeaColors.FairBg
+                            rating == Rating.GO -> SeaColors.GoBg
+                            rating == Rating.FAIR -> SeaColors.FairBg
                             else -> SeaColors.SkipBg
                         }
                         Box(
@@ -571,18 +607,26 @@ private fun DaySummaryCard(summary: DaySummary, prefs: UserPrefs) {
 
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     daylight.forEach { h ->
-                        val sf = ConditionsEngine.scoreSurfHour(h.encinitas, prefs).first.label
-                        val sn = ConditionsEngine.scoreSnorkelHour(h.laJolla, prefs).first.label
+                        val call = if (isSurf) {
+                            ConditionsEngine.scoreSurfHour(h.encinitas, prefs).first.label
+                        } else {
+                            ConditionsEngine.scoreSnorkelHour(h.laJolla, prefs).first.label
+                        }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(ConditionsEngine.formatHour(h.hour), fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = SeaColors.TextSoft, modifier = Modifier.width(34.dp))
-                            Text("${String.format(Locale.US, "%.1f", h.encinitas.waveFt)}ft/${h.encinitas.periodSec.roundToInt()}s", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = SeaColors.Text)
-                            Text("${h.encinitas.windMph.roundToInt()}m", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = SeaColors.TextSoft)
-                            Text("${String.format(Locale.US, "%.1f", h.encinitas.tideFt)}ft", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = SeaColors.TextSoft)
-                            Text("S:$sf", fontFamily = FontFamily.Monospace, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = SeaColors.Gold)
-                            Text("Sn:$sn", fontFamily = FontFamily.Monospace, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = SeaColors.GoBg)
+                            if (isSurf) {
+                                Text("${String.format(Locale.US, "%.1f", h.encinitas.waveFt)}ft/${h.encinitas.periodSec.roundToInt()}s", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = SeaColors.Text)
+                                Text("${h.encinitas.windMph.roundToInt()}m", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = SeaColors.TextSoft)
+                                Text("${String.format(Locale.US, "%.1f", h.encinitas.tideFt)}ft", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = SeaColors.TextSoft)
+                            } else {
+                                Text("${String.format(Locale.US, "%.1f", h.laJolla.swellFt)}ft swell", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = SeaColors.Text)
+                                Text("${h.laJolla.windMph.roundToInt()}m", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = SeaColors.TextSoft)
+                                Text("${String.format(Locale.US, "%.2f", h.laJolla.rain48hIn)}in", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = SeaColors.TextSoft)
+                            }
+                            Text(call, fontFamily = FontFamily.Monospace, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = SeaColors.Gold)
                         }
                     }
                 }

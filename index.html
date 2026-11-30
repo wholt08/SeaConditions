@@ -263,6 +263,34 @@
     .pill-fair { background: var(--fair); color: var(--fair-text); }
     .pill-skip { background: var(--skip); color: var(--skip-text); }
 
+    /* Spot Tabs */
+    .spot-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 5px;
+      margin-bottom: 14px;
+    }
+    .spot-tab {
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 800;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: none;
+      background: transparent;
+      color: var(--text-soft);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .spot-tab.active {
+      background: var(--gold);
+      color: var(--gold-dark);
+    }
+
     /* Day by day */
     .section-heading {
       font-size: 1.25rem;
@@ -448,9 +476,18 @@
       <button class="btn" id="retryBtn">Retry</button>
     </div>
 
+    <!-- Compact Right Now Strip (at the very top) -->
+    <div id="rightNowWrap" style="margin-bottom:14px;"></div>
+
+    <!-- Surf / Snorkel Tabs (defaults to Surf) -->
+    <div class="spot-tabs" role="tablist" aria-label="Activity">
+      <button class="spot-tab active" data-tab="surf">🏄 Encinitas Surf</button>
+      <button class="spot-tab" data-tab="snorkel">🤿 La Jolla Snorkel</button>
+    </div>
+
     <!-- Hero Summary Card -->
     <section class="hero-card" id="heroCard" aria-label="This week in the water">
-      <div class="hero-kicker">ENCINITAS &amp; LA JOLLA • THIS WEEK IN THE WATER</div>
+      <div class="hero-kicker">THIS WEEK IN THE WATER</div>
       <div style="color:var(--text-soft); font-size:0.9rem;">Loading live swell, wind &amp; water temp...</div>
       <svg class="hero-waves" viewBox="0 0 1200 40" preserveAspectRatio="none" aria-hidden="true">
         <path d="M0,18 Q180,4 360,18 T720,18 T1080,18 T1200,14 L1200,40 L0,40 Z" fill="rgba(157,192,203,0.16)" />
@@ -508,9 +545,6 @@
       </div>
     </section>
 
-    <!-- Compact Right Now Strip -->
-    <div id="rightNowWrap"></div>
-
     <!-- Day by day -->
     <h2 class="section-heading">Day by day</h2>
     <div class="days-list" id="daysList"></div>
@@ -541,6 +575,7 @@
       };
 
       let state = loadPrefs();
+      let activeTab = 'surf';
       let rawData = null;
 
       const statusText = document.getElementById('statusText');
@@ -840,38 +875,46 @@
         const upcoming = dayResults.filter(d => d.hasUpcoming);
         const pool = upcoming.length ? upcoming : dayResults;
 
-        const bestSurfDay = [...pool].sort((a, b) => b.bestSurf.score - a.bestSurf.score)[0];
-        const bestSnorkelDay = [...pool].sort((a, b) => b.bestSnorkel.score - a.bestSnorkel.score)[0];
-        const surf = bestSurfDay.bestSurf;
-        const snorkel = bestSnorkelDay.bestSnorkel;
-        const tip = getWetsuitTip(surf.hourData.enc.waterTemp);
-
-        heroCard.innerHTML = `
-          <div class="hero-kicker">ENCINITAS &amp; LA JOLLA • THIS WEEK IN THE WATER</div>
-
-          <div class="hero-row-label">
-            <span>BEST SURF • BEGINNER-FRIENDLY</span>
-            ${pillText(surf.status, surf.score)}
-          </div>
-          <div class="hero-pick-title">${bestSurfDay.day.weekdayFull}: Moonlight / Cardiff around ${formatHour(surf.hourData.hour)}</div>
-          <div class="hero-pick-sub">${surf.hourData.enc.wave.toFixed(1)} ft faces · ${Math.round(surf.hourData.enc.period)}s period · ${describeWind(surf.hourData.enc.wind)}</div>
-
-          <hr class="hero-divider" />
-
-          <div class="hero-row-label">
-            <span>BEST SNORKEL</span>
-            ${pillText(snorkel.status, snorkel.score)}
-          </div>
-          <div class="hero-pick-title">${bestSnorkelDay.day.weekdayFull}: La Jolla Cove around ${formatHour(snorkel.hourData.hour)}</div>
-          <div class="hero-pick-sub">Est. visibility ${estimateVisibility(snorkel.hourData.lj.swell, snorkel.hourData.lj.period, snorkel.hourData.lj.wind, snorkel.hourData.lj.rain48h, bestSnorkelDay.tideTrend)} · ${snorkel.hourData.lj.swell.toFixed(1)} ft swell · ${describeWind(snorkel.hourData.lj.wind)}</div>
-
-          <div class="wetsuit-pill ${tip.warn ? 'warn' : ''}">${tip.text}</div>
-
-          <svg class="hero-waves" viewBox="0 0 1200 40" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M0,18 Q180,4 360,18 T720,18 T1080,18 T1200,14 L1200,40 L0,40 Z" fill="rgba(157,192,203,0.16)" />
-            <path d="M0,26 Q200,12 420,24 T840,22 T1200,26 L1200,40 L0,40 Z" fill="rgba(157,192,203,0.22)" />
-          </svg>
-        `;
+        if (activeTab === 'surf') {
+          const bestSurfDay = [...pool].sort((a, b) => b.bestSurf.score - a.bestSurf.score)[0];
+          const surf = bestSurfDay.bestSurf;
+          const tip = getWetsuitTip(surf.hourData.enc.waterTemp);
+          heroCard.innerHTML = `
+            <div class="hero-kicker">ENCINITAS • THIS WEEK IN THE WATER</div>
+            <div class="hero-row-label">
+              <span>BEST SURF • BEGINNER-FRIENDLY</span>
+              ${pillText(surf.status, surf.score)}
+            </div>
+            <div class="hero-pick-title">${bestSurfDay.day.weekdayFull}: Moonlight / Cardiff around ${formatHour(surf.hourData.hour)}</div>
+            <div class="hero-pick-sub">${surf.hourData.enc.wave.toFixed(1)} ft faces · ${Math.round(surf.hourData.enc.period)}s period · ${describeWind(surf.hourData.enc.wind)} · ${describeWeather(surf.hourData.enc.weatherCode, surf.hourData.enc.precip)} ${Math.round(surf.hourData.enc.airTemp)}°F</div>
+            <div class="wetsuit-pill ${tip.warn ? 'warn' : ''}">${tip.text}</div>
+            <svg class="hero-waves" viewBox="0 0 1200 40" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0,18 Q180,4 360,18 T720,18 T1080,18 T1200,14 L1200,40 L0,40 Z" fill="rgba(157,192,203,0.16)" />
+              <path d="M0,26 Q200,12 420,24 T840,22 T1200,26 L1200,40 L0,40 Z" fill="rgba(157,192,203,0.22)" />
+            </svg>
+          `;
+        } else {
+          const bestSnorkelDay = [...pool].sort((a, b) => b.bestSnorkel.score - a.bestSnorkel.score)[0];
+          const snorkel = bestSnorkelDay.bestSnorkel;
+          const rain = snorkel.hourData.lj.rain48h;
+          const runoffNote = rain <= 0.001
+            ? `0.00 in 48h runoff · Water is ${Math.round(snorkel.hourData.lj.waterTemp)}°F.`
+            : `${rain.toFixed(2)} in 48h rainfall — expect reduced clarity.`;
+          heroCard.innerHTML = `
+            <div class="hero-kicker">LA JOLLA • THIS WEEK IN THE WATER</div>
+            <div class="hero-row-label">
+              <span>BEST SNORKEL</span>
+              ${pillText(snorkel.status, snorkel.score)}
+            </div>
+            <div class="hero-pick-title">${bestSnorkelDay.day.weekdayFull}: La Jolla Cove around ${formatHour(snorkel.hourData.hour)}</div>
+            <div class="hero-pick-sub">Est. visibility ${estimateVisibility(snorkel.hourData.lj.swell, snorkel.hourData.lj.period, snorkel.hourData.lj.wind, rain, bestSnorkelDay.tideTrend)} · ${snorkel.hourData.lj.swell.toFixed(1)} ft swell · ${describeWind(snorkel.hourData.lj.wind)}</div>
+            <div class="wetsuit-pill ${rain >= 0.05 ? 'warn' : ''}">${runoffNote}</div>
+            <svg class="hero-waves" viewBox="0 0 1200 40" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0,18 Q180,4 360,18 T720,18 T1080,18 T1200,14 L1200,40 L0,40 Z" fill="rgba(157,192,203,0.16)" />
+              <path d="M0,26 Q200,12 420,24 T840,22 T1200,26 L1200,40 L0,40 Z" fill="rgba(157,192,203,0.22)" />
+            </svg>
+          `;
+        }
       }
 
       function renderRightNow(ptNow) {
@@ -910,33 +953,38 @@
 
       function renderDays(dayResults) {
         daysList.innerHTML = dayResults.map(d => {
-          const surf = d.bestSurf;
-          const snk = d.bestSnorkel;
-          const surfTitle = d.isToday && !d.hasUpcoming
-            ? `Moonlight Beach · ${formatHour(surf.hourData.hour)} (Passed)`
-            : `Moonlight Beach · ${formatHour(surf.hourData.hour)}`;
-          const snkTitle = d.isToday && !d.hasUpcoming
-            ? `La Jolla Cove · ${formatHour(snk.hourData.hour)} (Passed)`
-            : `La Jolla Cove · ${formatHour(snk.hourData.hour)}`;
+          const isSurf = activeTab === 'surf';
+          const pick = isSurf ? d.bestSurf : d.bestSnorkel;
+          const spotTitle = isSurf ? 'Moonlight Beach' : 'La Jolla Cove';
+          const titleLine = d.isToday && !d.hasUpcoming
+            ? `${spotTitle} · ${formatHour(pick.hourData.hour)} (Passed)`
+            : `${spotTitle} · ${formatHour(pick.hourData.hour)}`;
+
+          const detailLine = isSurf
+            ? `${pick.hourData.enc.wave.toFixed(1)} ft faces · ${Math.round(pick.hourData.enc.period)}s period · ${describeWind(pick.hourData.enc.wind)} · ${describeWeather(pick.hourData.enc.weatherCode, pick.hourData.enc.precip)} ${Math.round(pick.hourData.enc.airTemp)}°F`
+            : `Est. visibility ${estimateVisibility(pick.hourData.lj.swell, pick.hourData.lj.period, pick.hourData.lj.wind, pick.hourData.lj.rain48h, d.tideTrend)} · ${pick.hourData.lj.swell.toFixed(1)} ft swell · ${describeWind(pick.hourData.lj.wind)} · 48h rain ${pick.hourData.lj.rain48h.toFixed(2)} in`;
+
+          const rangePill = isSurf
+            ? `Waves ${d.minWave}–${d.maxWave} ft`
+            : `Swell ${Math.min(...d.daylight.map(h => h.lj.swell)).toFixed(1)}–${Math.max(...d.daylight.map(h => h.lj.swell)).toFixed(1)} ft`;
 
           const bars = d.daylight.map(h => {
-            const cls = isWorkHour(d.day, h.hour) ? 'work' : scoreSurfHour(h).status;
-            return `<div class="hour-bar ${cls}" title="${formatHour(h.hour)}: ${h.enc.wave.toFixed(1)}ft"></div>`;
+            const cls = isWorkHour(d.day, h.hour)
+              ? 'work'
+              : (isSurf ? scoreSurfHour(h).status : scoreSnorkelHour(h).status);
+            return `<div class="hour-bar ${cls}" title="${formatHour(h.hour)}"></div>`;
           }).join('');
 
           const rows = d.daylight.map(h => {
-            const sf = scoreSurfHour(h).status.toUpperCase();
-            const sn = scoreSnorkelHour(h).status.toUpperCase();
-            return `<tr>
-              <td>${formatHourShort(h.hour)}</td>
-              <td>${h.enc.wave.toFixed(1)}ft / ${Math.round(h.enc.period)}s</td>
-              <td>${Math.round(h.enc.wind)} mph</td>
-              <td>${h.enc.tide.toFixed(1)} ft</td>
-              <td>${sf}</td>
-              <td>${h.lj.swell.toFixed(1)}ft</td>
-              <td>${sn}</td>
-            </tr>`;
+            const call = (isSurf ? scoreSurfHour(h).status : scoreSnorkelHour(h).status).toUpperCase();
+            return isSurf
+              ? `<tr><td>${formatHourShort(h.hour)}</td><td>${h.enc.wave.toFixed(1)}ft / ${Math.round(h.enc.period)}s</td><td>${Math.round(h.enc.wind)} mph</td><td>${h.enc.tide.toFixed(1)} ft</td><td>${call}</td></tr>`
+              : `<tr><td>${formatHourShort(h.hour)}</td><td>${h.lj.swell.toFixed(1)}ft</td><td>${Math.round(h.lj.wind)} mph</td><td>${h.lj.rain48h.toFixed(2)} in</td><td>${call}</td></tr>`;
           }).join('');
+
+          const tableHead = isSurf
+            ? '<tr><th>Hr</th><th>Wave</th><th>Wind</th><th>Tide</th><th>Call</th></tr>'
+            : '<tr><th>Hr</th><th>Swell</th><th>Wind</th><th>48h Rain</th><th>Call</th></tr>';
 
           return `
             <article class="day-card ${d.isToday ? 'today' : ''}">
@@ -945,38 +993,27 @@
                   <span class="day-name">${d.isToday ? 'Today' : d.day.weekdayFull}</span>
                   <span class="day-date">${d.day.monthDay}</span>
                 </div>
-                <span class="wave-range-pill">Waves ${d.minWave}–${d.maxWave} ft</span>
+                <span class="wave-range-pill">${rangePill}</span>
               </div>
 
               <div class="spot-line">
-                <div class="spot-tag">SURF</div>
+                <div class="spot-tag">${isSurf ? 'SURF' : 'SNORKEL'}</div>
                 <div>
                   <div class="spot-headline">
-                    <span>${surfTitle}</span>
-                    ${pillText(surf.status, surf.score)}
+                    <span>${titleLine}</span>
+                    ${pillText(pick.status, pick.score)}
                   </div>
-                  <div class="spot-detail">${surf.hourData.enc.wave.toFixed(1)} ft faces · ${Math.round(surf.hourData.enc.period)}s period · ${describeWind(surf.hourData.enc.wind)} · ${describeWeather(surf.hourData.enc.weatherCode, surf.hourData.enc.precip)} ${Math.round(surf.hourData.enc.airTemp)}°F</div>
+                  <div class="spot-detail">${detailLine}</div>
                 </div>
               </div>
 
-              <div class="spot-line">
-                <div class="spot-tag">SNORKEL</div>
-                <div>
-                  <div class="spot-headline">
-                    <span>${snkTitle}</span>
-                    ${pillText(snk.status, snk.score)}
-                  </div>
-                  <div class="spot-detail">Est. visibility ${estimateVisibility(snk.hourData.lj.swell, snk.hourData.lj.period, snk.hourData.lj.wind, snk.hourData.lj.rain48h, d.tideTrend)} · ${snk.hourData.lj.swell.toFixed(1)} ft swell · ${describeWind(snk.hourData.lj.wind)}</div>
-                </div>
-              </div>
-
-              ${d.workNote ? `<div class="work-note">${d.workNote}</div>` : ''}
+              ${isSurf && d.workNote ? `<div class="work-note">${d.workNote}</div>` : ''}
 
               <button class="details-toggle" onclick="const dr = this.nextElementSibling; dr.classList.toggle('open'); this.textContent = dr.classList.contains('open') ? 'Hide details ▲' : 'Tides, wind & waves by hour ▾';">Tides, wind &amp; waves by hour ▾</button>
               <div class="details-drawer">
                 <div class="hour-strip" title="6 AM – 7 PM (Coral = Work Hours)">${bars}</div>
                 <table class="hour-table">
-                  <thead><tr><th>Hr</th><th>Surf</th><th>Wind</th><th>Tide</th><th>Surf</th><th>Swell</th><th>Snkl</th></tr></thead>
+                  <thead>${tableHead}</thead>
                   <tbody>${rows}</tbody>
                 </table>
               </div>
@@ -985,12 +1022,20 @@
         }).join('');
       }
 
+      document.querySelectorAll('.spot-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeTab = btn.dataset.tab;
+          document.querySelectorAll('.spot-tab').forEach(b => b.classList.toggle('active', b === btn));
+          render();
+        });
+      });
+
       function render() {
         if (!rawData) return;
         const ptNow = getPacificNow();
         const dayResults = rawData.map(day => evaluateDay(day, ptNow));
-        renderHero(dayResults);
         renderRightNow(ptNow);
+        renderHero(dayResults);
         renderDays(dayResults);
       }
 
