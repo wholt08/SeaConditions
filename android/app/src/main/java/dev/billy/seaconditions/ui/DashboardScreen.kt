@@ -49,8 +49,8 @@ fun DashboardScreen(vm: SeaConditionsViewModel) {
 
     val scrollToDay: (Int) -> Unit = { dayIdx ->
         scope.launch {
-            // Header items take indices 0..3; day cards start at index 4
-            listState.animateScrollToItem(index = 4 + dayIdx)
+            // Header items take indices 0..4; day cards start at index 5
+            listState.animateScrollToItem(index = 5 + dayIdx)
         }
     }
 
@@ -169,7 +169,14 @@ fun DashboardScreen(vm: SeaConditionsViewModel) {
                     }
                 }
 
-                // 1: At-a-Glance Week Planner
+                // 1: Suggested Best Time to Go Out
+                item {
+                    state.data?.let { data ->
+                        SuggestedBestCard(data = data, onSelectDay = scrollToDay)
+                    }
+                }
+
+                // 2: At-a-Glance Week Planner
                 item {
                     state.data?.let { data ->
                         SectionTitle(
@@ -253,6 +260,59 @@ private fun SectionTitle(title: String, subtitle: String) {
     Column {
         Text(title, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = SeaColors.Ink)
         Text(subtitle, fontSize = 12.sp, color = SeaColors.InkSoft)
+    }
+}
+
+@Composable
+private fun SuggestedBestCard(data: DashboardData, onSelectDay: (Int) -> Unit) {
+    val bestSurf = data.topSurf.firstOrNull()
+    val bestSnorkel = data.topSnorkel.firstOrNull()
+    val overall = listOfNotNull(bestSurf, bestSnorkel)
+        .maxWithOrNull(compareBy<EvaluatedBlock> { it.rating.weight }.thenBy { it.rankScore })
+        ?: return
+
+    val isGo = overall.rating == Rating.GO
+    val bg = if (isGo) SeaColors.KelpBg else if (overall.rating == Rating.FAIR) SeaColors.AmberBg else SeaColors.Paper
+    val borderColor = if (isGo) SeaColors.Kelp else SeaColors.Ink
+    val actionLabel = if (overall.spotType == SpotType.SURF) "🏄 Best Time to Surf" else "🤿 Best Time to Snorkel"
+    val windowText = if (overall.bestSubRange.isNotEmpty()) "${overall.block.name} (${overall.bestSubRange})" else "${overall.block.name} (${overall.timeRange})"
+
+    Surface(
+        color = bg,
+        shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(2.dp, borderColor),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onSelectDay(overall.day.dayIndex) }
+    ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "SUGGESTED NEXT SESSION • ${actionLabel.uppercase()}",
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (isGo) SeaColors.KelpText else SeaColors.InkSoft
+                )
+                RatingStamp(overall.rating)
+            }
+            Text(
+                text = "${overall.day.label} — $windowText",
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 17.sp,
+                color = SeaColors.Ink
+            )
+            val detail = if (overall.spotType == SpotType.SURF) {
+                "Encinitas: ${String.format(Locale.US, "%.1f", overall.primaryHeightFt)}ft @ ${overall.periodSec.roundToInt()}s • ${overall.windMph.roundToInt()}mph wind • ${overall.tideTrend} • ${overall.skyLabel} ${overall.airTempF.roundToInt()}°F"
+            } else {
+                "La Jolla: ${String.format(Locale.US, "%.1f", overall.primaryHeightFt)}ft swell • ${overall.windMph.roundToInt()}mph wind • Vis: ${overall.visibilityLabel} • ${overall.tideTrend}"
+            }
+            Text(detail, fontSize = 12.sp, color = SeaColors.InkSoft)
+        }
     }
 }
 

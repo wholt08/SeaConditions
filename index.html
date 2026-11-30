@@ -714,6 +714,9 @@
       </div>
     </section>
 
+    <!-- Suggested Best Time to Go Out -->
+    <div id="suggestedBestWrap" style="margin-bottom:22px;"></div>
+
     <!-- 2-Second Glance Matrix -->
     <section aria-label="7-Day at-a-glance planner">
       <div class="section-head">
@@ -1313,9 +1316,42 @@
         setTimeout(() => el.classList.remove('highlight-flash'), 1200);
       };
 
+      function renderSuggestedBest(topSurf, topSnorkel) {
+        const bestSurf = topSurf[0];
+        const bestSnorkel = topSnorkel[0];
+        const candidates = [
+          bestSurf ? { ...bestSurf, kind: 'surf' } : null,
+          bestSnorkel ? { ...bestSnorkel, kind: 'snorkel' } : null
+        ].filter(Boolean);
+        if (!candidates.length) return;
+        const w = { go: 3, fair: 2, skip: 1 };
+        candidates.sort((a, b) => w[b.status] !== w[a.status] ? w[b.status] - w[a.status] : b.rankScore - a.rankScore);
+        const pick = candidates[0];
+        const isGo = pick.status === 'go';
+        const bg = isGo ? 'var(--kelp-bg)' : pick.status === 'fair' ? 'var(--amber-bg)' : 'var(--paper)';
+        const border = isGo ? 'var(--kelp)' : 'var(--ink)';
+        const action = pick.kind === 'surf' ? '🏄 BEST TIME TO SURF' : '🤿 BEST TIME TO SNORKEL';
+        const win = pick.bestSub ? `${pick.block.name} (${pick.bestSub})` : `${pick.block.name} (${pick.timeRange})`;
+        const detail = pick.kind === 'surf'
+          ? `Encinitas: ${pick.wave.toFixed(1)} ft @ ${Math.round(pick.period)}s • ${Math.round(pick.wind)} mph wind • ${pick.tideTrend} • ${pick.sky} ${Math.round(pick.airTemp)}°F (H₂O ${Math.round(pick.waterTemp)}°F)`
+          : `La Jolla: ${pick.swell.toFixed(1)} ft swell • ${Math.round(pick.wind)} mph wind • Vis: ${pick.visibility} • ${pick.tideTrend}`;
+
+        document.getElementById('suggestedBestWrap').innerHTML = `
+          <div onclick="window.focusDay('${pick.day.dateStr}')" style="background:${bg}; border:2px solid ${border}; border-radius:var(--radius); padding:15px 18px; box-shadow:var(--shadow-hard); cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap;">
+            <div>
+              <div class="mono" style="font-size:0.7rem; font-weight:700; letter-spacing:0.06em; color:${isGo ? '#0c4d34' : 'var(--ink-soft)'}; margin-bottom:3px;">SUGGESTED NEXT SESSION • ${action}</div>
+              <div class="display" style="font-size:1.25rem; font-weight:800;">${pick.day.label} — ${win}</div>
+              <div style="font-size:0.84rem; color:var(--ink-soft); margin-top:2px;">${detail}</div>
+            </div>
+            <span class="stamp stamp-${pick.status}">${pick.status.toUpperCase()}</span>
+          </div>
+        `;
+      }
+
       function render() {
         if (!rawData) return;
         const { topSurf, topSnorkel, daySummaries } = computeAll();
+        renderSuggestedBest(topSurf, topSnorkel);
         renderMatrix(daySummaries);
         renderBestWindows(topSurf, topSnorkel);
         renderDaysGrid(daySummaries);
